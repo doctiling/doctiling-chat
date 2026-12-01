@@ -3,7 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightColors } from '@doctiling/brand';
-import { manifestFor, offlineHtml, serviceWorkerSource } from '../src/pwa';
+import { APPLE_STARTUP_IMAGES, appleStartupImages, appleTouchIcon, manifestFor, offlineHtml, serviceWorkerSource } from '../src/pwa';
 
 const root = path.resolve(__dirname, '..');
 
@@ -21,6 +21,33 @@ describe('manifestFor (T069)', () => {
     expect(m.lang).toBe('es');
     expect(m.launch_handler).toEqual({ client_mode: 'navigate-existing' });
     expect(manifestFor('en', { startUrl: '/en/chat', scope: '/en/chat' }).scope).toBe('/en/chat/');
+  });
+
+  it('offers long-press shortcuts (ask, search, settings) and a GET share target under its scope', () => {
+    expect(m.shortcuts.map((x) => [x.name, x.url])).toEqual([
+      ['Preguntar', '/es/chat/kb?mode=ask'],
+      ['Buscar', '/es/chat/kb?mode=search'],
+      ['Ajustes', '/es/chat/settings'],
+    ]);
+    expect(m.share_target).toEqual({ action: '/es/chat/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } });
+    for (const x of m.shortcuts) expect(x.url.startsWith(m.scope)).toBe(true);
+    expect(m.share_target.action.startsWith(m.scope)).toBe(true);
+    expect(manifestFor('en', { startUrl: '/en/chat/', scope: '/en/chat/' }).shortcuts[0]).toMatchObject({ name: 'Ask', url: '/en/chat/kb?mode=ask' });
+  });
+
+  it('ships an iOS home-screen icon and one launch screen per iPhone viewport, at the exact pixel size', () => {
+    expect(appleTouchIcon()).toBe('/chat/icons/apple-touch-icon.png');
+    expect(existsSync(path.join(root, 'public', 'icons', 'apple-touch-icon.png'))).toBe(true);
+    const images = appleStartupImages('/chat/icons/');
+    expect(images).toHaveLength(APPLE_STARTUP_IMAGES.length);
+    APPLE_STARTUP_IMAGES.forEach(({ width, height, ratio }, i) => {
+      const { url, media } = images[i]!;
+      expect(media).toBe(`(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`);
+      const file = readFileSync(path.join(root, 'public', 'icons', path.basename(url)));
+      // PNG IHDR: width and height at bytes 16..23.
+      expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([width * ratio, height * ratio]);
+    });
+    expect(new Set(images.map((x) => x.media)).size).toBe(images.length);
   });
 
   it('ships its own icons (any + maskable, 192 and 512) under iconsBase and they exist in public/icons', () => {
