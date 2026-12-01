@@ -1,11 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen } from 'lucide-react';
 import { ToastProvider } from './components/Toast';
 import { UpdateToast } from './components/UpdateToast';
 import type { Language } from './i18n';
-import { LanguageProvider, useLanguage } from './i18n/use-language';
+import { LanguageProvider } from './i18n/use-language';
 import { createChatApi } from './lib/api';
 import { createPublicChatApi } from './lib/public-api';
 import { createPublicHistory } from './lib/public-history';
@@ -23,6 +22,7 @@ import { KnowledgeBases } from './screens/KnowledgeBases';
 import { NotEnabled } from './screens/NotEnabled';
 import { Offline } from './screens/Offline';
 import { Settings } from './screens/Settings';
+import { Welcome } from './screens/Welcome';
 
 /**
  * The whole contract between the chat and its host (the studio, doctiling-web).
@@ -78,7 +78,6 @@ function useVisualViewportHeight() {
 // conversation, settings or the "pick a base" empty state. Routes and basePath
 // are the same as on a phone; only the shell differs.
 function DesktopShell({ route }: { route: Route }) {
-  const { t } = useLanguage();
   const kbId = route.name === 'conversation' || route.name === 'documents' ? route.kbId : undefined;
   return (
     <div className="desktop-shell" data-testid="desktop-shell">
@@ -89,13 +88,7 @@ function DesktopShell({ route }: { route: Route }) {
         {route.name === 'conversation' && <Conversation key={route.kbId} kbId={route.kbId} docId={route.docId} />}
         {route.name === 'documents' && <Conversation key={route.kbId} kbId={route.kbId} docsOpen />}
         {route.name === 'settings' && <Settings />}
-        {route.name === 'kbs' && (
-          <section data-testid="desktop-empty" className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-            <BookOpen className="h-10 w-10 text-muted-foreground" strokeWidth={1.25} aria-hidden="true" />
-            <h2 className="mt-4 font-display text-lg font-semibold">{t('desktop.pickBase')}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{t('desktop.pickBaseBody')}</p>
-          </section>
-        )}
+        {route.name === 'kbs' && <Welcome />}
       </div>
     </div>
   );

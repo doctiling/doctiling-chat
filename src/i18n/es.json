@@ -151,7 +151,9 @@
       "undoneSkipped": "Cambios deshechos. {count} se conservaron porque alguien los cambió después.",
       "failed": "No se pudo completar. Inténtalo de nuevo.",
       "lead": "El agente cambió"
-    }
+    },
+    "openWiki": "Abrir la wiki de esta base",
+    "openPublicChat": "Abrir el chat público de esta base"
   },
   "sourceSheet": {
     "title": "Fuente",
@@ -239,8 +241,6 @@
     "cta": "Ir al estudio"
   },
   "desktop": {
-    "pickBase": "Elige una base para empezar",
-    "pickBaseBody": "Tus conversaciones se abren aquí, junto a la lista.",
     "enterHint": "Enter envía · Shift+Enter añade una línea",
     "sourcePanel": "Fuente",
     "closeSource": "Cerrar la fuente"
@@ -262,11 +262,6 @@
     "remove": "Quitar la referencia a {title}",
     "references": "Documentos referenciados",
     "limit": "Puedes referenciar hasta {max} documentos por pregunta."
-  },
-  "share": {
-    "conversation": "Compartir el enlace a esta base",
-    "copied": "Enlace copiado. Solo quien tenga acceso a esta base podrá abrirlo.",
-    "failed": "No se pudo compartir el enlace."
   },
   "newDocument": {
     "open": "Nuevo documento",
@@ -377,5 +372,70 @@
       "body": "El enlace se apagó o cambió. Pide el enlace actualizado a quien te lo compartió."
     },
     "retentionNotice": "Este chat guarda el texto de tus preguntas durante {days} días para mejorar sus respuestas. No guarda quién preguntó. Tu conversación se queda en este navegador."
+  },
+  "home": {
+    "eyebrow": "Chat · Bienvenida",
+    "title": "Pregunta a tus bases de conocimiento",
+    "lede": "Busca una base o un documento, o hazle una pregunta directa al agente de la base que elijas.",
+    "search": {
+      "tab": "Buscar",
+      "placeholder": "Buscar bases de conocimiento y documentos…",
+      "run": "Abrir",
+      "hint": "Por nombre de base y título de documento · ⌘K desde cualquier lugar",
+      "results": "Resultados",
+      "base": "Base",
+      "noMatch": "Nada coincide con «{query}»."
+    },
+    "ask": {
+      "tab": "Preguntar",
+      "placeholder": "Pregunta lo que sea a la base elegida…",
+      "run": "Preguntar",
+      "hint": "Enter envía · la conversación se abre en esa base",
+      "pickBase": "Base a la que preguntas",
+      "noBases": "Sin bases"
+    },
+    "steps": {
+      "pick": {
+        "eyebrow": "paso uno",
+        "title": "Elige una base",
+        "body": "Solo ves lo que te han compartido, agrupado como prefieras.",
+        "points": {
+          "a": "Cada base tiene su propio agente y sus documentos.",
+          "b": "Agrupa la lista por tu acceso: gestionas, colaboras o lees.",
+          "c": "La última base que abriste queda a mano."
+        }
+      },
+      "ask": {
+        "eyebrow": "paso dos",
+        "title": "Conversa con el agente",
+        "body": "Pregunta lo que sea; la conversación mantiene el contexto.",
+        "points": {
+          "a": "Menciona documentos con @ para centrar la respuesta.",
+          "b": "Sugerencias de seguimiento al final de cada respuesta.",
+          "c": "Escucha las respuestas en voz alta mientras haces otra cosa."
+        }
+      },
+      "sources": {
+        "eyebrow": "paso tres",
+        "title": "Verifica las fuentes",
+        "body": "Cada cita apunta al bloque exacto del documento.",
+        "points": {
+          "a": "Abre la fuente junto a la conversación.",
+          "b": "Salta al documento completo desde la cita.",
+          "c": "Comparte el enlace de la conversación."
+        }
+      },
+      "create": {
+        "eyebrow": "paso cuatro",
+        "title": "Crea documentos",
+        "body": "Genera, convierte o empieza en blanco sin salir del chat.",
+        "points": {
+          "a": "Genera un documento a partir de una instrucción.",
+          "b": "Convierte archivos en documentos de la base.",
+          "c": "Indexa lo nuevo para que el agente lo use."
+        }
+      }
+    },
+    "yourBases": "Tus bases"
   }
 }

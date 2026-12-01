@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { ArrowLeft, FileText, Files, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpenText, FileText, Files, MessageCircle, Trash2 } from 'lucide-react';
 import { Badge } from '@doctiling/ui/atoms/badge';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { Composer } from '../components/Composer';
+import { ASK_PARAM } from '../components/HomeComposer';
 import { NewDocumentSheet } from '../components/NewDocumentSheet';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { IconButton } from '../components/IconButton';
@@ -33,7 +34,6 @@ import { useIsDesktop } from '../lib/media';
 import { canCreateDocuments } from '../lib/new-document';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { navigate } from '../lib/router';
-import { shareLink } from '../lib/share';
 import { Documents } from './Documents';
 import { SourceSheet } from './SourceSheet';
 
@@ -53,7 +53,7 @@ const uid = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}
 // screen (ref guard), AbortController to stop, no automatic reconnection.
 export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionDays = 0 }: Props) {
   const { t, language } = useLanguage();
-  const { api, paths, publicMode } = useChat();
+  const { api, paths, publicMode, locale } = useChat();
   const { push } = useToast();
   const desktop = useIsDesktop();
   const { items: documents, reload: reloadDocuments } = useDocuments(api, kbId);
@@ -78,19 +78,28 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const [clearOpen, setClearOpen] = React.useState(false);
   const [prefill, setPrefill] = React.useState<React.ComponentProps<typeof Composer>['prefill']>(null);
   const [resolvedName, setResolvedName] = React.useState<string | undefined>(kbName);
+  // The base's published wiki and public chat, if any: links in the header (opened in a new tab).
+  const [links, setLinks] = React.useState<{ wiki?: string; publicChat?: string }>({});
   React.useEffect(() => {
-    if (kbName) return;
+    if (kbName && publicMode) return;
     let cancelled = false;
     api
       .knowledgeBases()
       .then(({ items }) => {
-        if (!cancelled) setResolvedName(items.find((k) => k.id === kbId)?.name);
+        if (cancelled) return;
+        const kb = items.find((k) => k.id === kbId);
+        if (!kbName) setResolvedName(kb?.name);
+        if (publicMode) return;
+        setLinks({
+          wiki: kb?.wikiId ? `/${locale}/p/${encodeURIComponent(kb.wikiId)}` : undefined,
+          publicChat: kb?.publicChatSlug ? `/${locale}/c/${encodeURIComponent(kb.publicChatSlug)}` : undefined,
+        });
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [api, kbId, kbName]);
+  }, [api, kbId, kbName, publicMode, locale]);
   const runGuard = React.useRef(false);
   const abortRef = React.useRef<AbortController | null>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -254,6 +263,20 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
     [api, kbId, t, language, push, errorText, load, documents, publicMode],
   );
 
+  // A question handed over from the home's prompt bar (`?ask=`): sent once the session is loaded
+  // and idle, then dropped from the URL so a reload or a back does not ask it again.
+  const askHandled = React.useRef(false);
+  React.useEffect(() => {
+    if (askHandled.current || !loaded || loadError || running || pending) return;
+    const url = new URL(window.location.href);
+    const ask = url.searchParams.get(ASK_PARAM)?.trim();
+    askHandled.current = true;
+    if (!ask) return;
+    url.searchParams.delete(ASK_PARAM);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    void run({ query: ask });
+  }, [loaded, loadError, running, pending, run]);
+
   const stop = React.useCallback(() => {
     abortRef.current?.abort();
   }, []);
@@ -300,14 +323,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const openDoc = React.useCallback((href: string) => navigate(href), []);
   const readOnly = access?.canWrite === false;
   const openTitle = docId && !publicMode ? documents?.find((d) => d.id === docId)?.title : undefined;
-  const share = async () => {
-    const outcome = await shareLink({
-      title: resolvedName ?? t('kb.title'),
-      url: new URL(paths.conversation(kbId), window.location.origin).toString(),
-    });
-    if (outcome === 'copied') push({ message: t('share.copied') });
-    if (outcome === 'failed') push({ message: t('share.failed'), kind: 'error' });
-  };
+  const openTab = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
   // Mobile: the icon opens the Documents screen. Desktop: it toggles the list in the side panel.
   const toggleDocs = () => navigate(docsOpen ? paths.conversation(kbId) : paths.documents(kbId));
 
@@ -334,9 +350,16 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         )}
         {!publicMode && (
           <>
-            <IconButton label={t('share.conversation')} onClick={() => void share()}>
-              <Share2 strokeWidth={1.75} />
-            </IconButton>
+            {links.wiki && (
+              <IconButton label={t('conversation.openWiki')} onClick={() => openTab(links.wiki!)} data-testid="open-wiki">
+                <BookOpenText strokeWidth={1.75} />
+              </IconButton>
+            )}
+            {links.publicChat && (
+              <IconButton label={t('conversation.openPublicChat')} onClick={() => openTab(links.publicChat!)} data-testid="open-public-chat">
+                <MessageCircle strokeWidth={1.75} />
+              </IconButton>
+            )}
             <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined}>
               <Files strokeWidth={1.75} />
             </IconButton>
