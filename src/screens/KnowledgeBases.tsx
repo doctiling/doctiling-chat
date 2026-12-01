@@ -8,6 +8,7 @@ import { IosInstallHint } from '../components/IosInstallHint';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { setPendingBadge } from '../lib/badge';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { navigate } from '../lib/router';
 import { WelcomeIntro } from './Welcome';
@@ -53,6 +54,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
       const res = await api.knowledgeBases();
       reportNetworkSuccess();
       setItems(res.items);
+      setPendingBadge(res.items.filter((kb) => kb.hasPending).length);
       setError(null);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'network') reportNetworkFailure();

@@ -2,6 +2,15 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.17.0 — compartir hacia el chat, accesos directos y contador en el ícono
+
+- **Compartir → Doctiling Chat** desde otra app (Android y Chrome de escritorio con la app instalada): un texto o un
+  enlace abre el inicio en **Preguntar** con lo compartido ya escrito; eliges la base y envías. No se sube ni se guarda
+  nada al compartir.
+- **Accesos directos** al mantener presionado el ícono: Preguntar, Buscar y Ajustes.
+- **Contador en el ícono** de la app instalada: cuántas bases esperan tu confirmación. Desaparece cuando no queda
+  ninguna.
+
 ## 0.16.0 — el inicio del chat es como el del studio; la cabecera enlaza a la wiki y al chat público (doctiling-web ≥ 0.89.0)
 
 - El inicio muestra la bienvenida del studio: título, tarjeta con los pasos y la barra **Buscar / Preguntar**. Buscar

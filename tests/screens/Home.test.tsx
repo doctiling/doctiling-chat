@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { json, mockFetch, ndjson, on, renderChatApp, setViewport } from '../helpers/render';
 
 const items = [
@@ -64,5 +64,63 @@ describe('Chat home prompt bar', () => {
     const intro = screen.getByTestId('welcome-intro');
     expect(within(intro).getByRole('heading', { level: 1, name: 'Pregunta a tus bases de conocimiento' })).toBeInTheDocument();
     expect(screen.queryByTestId('welcome-showcase')).not.toBeInTheDocument();
+  });
+
+  it('the share sheet (/share?text=&url=) opens Ask with the shared text and link, then cleans the URL', async () => {
+    setViewport('desktop');
+    window.history.replaceState(null, '', '/es/chat/share?title=Nota&text=Mira%20esto&url=https%3A%2F%2Fej.test%2Fa');
+    mockFetch(routes());
+    renderChatApp();
+    const home = await screen.findByTestId('desktop-empty');
+    expect(within(home).getByRole('tab', { name: 'Preguntar' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(home).getByRole('textbox')).toHaveValue('Mira esto\nhttps://ej.test/a');
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/es/chat/kb'));
+  });
+
+  it('a link shared inside the text is kept once', async () => {
+    setViewport('desktop');
+    window.history.replaceState(null, '', '/es/chat/share?text=Lee%20https%3A%2F%2Fej.test%2Fa&url=https%3A%2F%2Fej.test%2Fa');
+    mockFetch(routes());
+    renderChatApp();
+    const home = await screen.findByTestId('desktop-empty');
+    expect(within(home).getByRole('textbox')).toHaveValue('Lee https://ej.test/a');
+  });
+
+  it('the long-press shortcut ?mode=ask opens the home in Ask', async () => {
+    setViewport('desktop');
+    window.history.replaceState(null, '', '/es/chat/kb?mode=ask');
+    mockFetch(routes());
+    renderChatApp();
+    const home = await screen.findByTestId('desktop-empty');
+    expect(within(home).getByRole('tab', { name: 'Preguntar' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(window.location.search).toBe(''));
+  });
+});
+
+// Badging API: the icon of the installed app counts the bases that wait for a confirmation.
+describe('App badge', () => {
+  const nav = navigator as Navigator;
+  afterEach(() => {
+    Reflect.deleteProperty(nav, 'setAppBadge');
+    Reflect.deleteProperty(nav, 'clearAppBadge');
+  });
+
+  it('counts the bases with a pending confirmation, and clears when there are none', async () => {
+    const set = vi.fn().mockResolvedValue(undefined);
+    const clear = vi.fn().mockResolvedValue(undefined);
+    Object.assign(nav, { setAppBadge: set, clearAppBadge: clear });
+    mockFetch([{ match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: items.map((k, i) => ({ ...k, hasPending: i === 0 })) }) }]);
+    const { unmount } = renderChatApp();
+    await waitFor(() => expect(set).toHaveBeenCalledWith(1));
+    unmount();
+    mockFetch([{ match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items }) }]);
+    renderChatApp();
+    await waitFor(() => expect(clear).toHaveBeenCalled());
+  });
+
+  it('does nothing where the browser has no badge', async () => {
+    mockFetch(routes());
+    renderChatApp();
+    expect(await screen.findByRole('button', { name: /Políticas/ })).toBeInTheDocument();
   });
 });

@@ -16,6 +16,9 @@ const COPY = {
     offlineLead: 'Doctiling Chat needs a connection to your organisation.',
     offlineBody: 'Nothing is stored on this device, so there is nothing to show while offline.',
     retry: 'Retry',
+    shortcutAsk: 'Ask',
+    shortcutSearch: 'Search',
+    shortcutSettings: 'Settings',
   },
   es: {
     description: 'Pregunta a las bases de conocimiento de tu organización desde el teléfono.',
@@ -23,6 +26,9 @@ const COPY = {
     offlineLead: 'Doctiling Chat necesita conexión con tu organización.',
     offlineBody: 'Nada se guarda en este dispositivo, así que no hay nada que mostrar sin red.',
     retry: 'Reintentar',
+    shortcutAsk: 'Preguntar',
+    shortcutSearch: 'Buscar',
+    shortcutSettings: 'Ajustes',
   },
 } as const satisfies Record<Language, Record<string, string>>;
 
@@ -53,11 +59,23 @@ export type WebManifest = {
   dir: 'ltr';
   launch_handler: { client_mode: 'navigate-existing' };
   icons: Array<{ src: string; sizes: string; type: 'image/png'; purpose: 'any' | 'maskable' }>;
+  /** Long-press on the icon: open the home in a mode, or Settings. */
+  shortcuts: Array<{ name: string; short_name: string; url: string; icons: Array<{ src: string; sizes: string; type: 'image/png' }> }>;
+  /**
+   * "Share → Doctiling Chat" from another app: text and links land in the home's Ask
+   * mode, prefilled (`SHARE_PATH`). GET only: nothing is uploaded, nothing stored.
+   */
+  share_target: { action: string; method: 'GET'; params: { title: string; text: string; url: string } };
 };
+
+/** Path under the start URL that receives the share sheet (the home reads its params). */
+export const SHARE_PATH = '/share';
 
 export function manifestFor(locale: Language, { startUrl, scope, iconsBase = '/chat/icons' }: ManifestOptions): WebManifest {
   const scoped = ensureSlash(scope);
   const icons = trimSlashes(iconsBase);
+  const start = trimSlashes(startUrl);
+  const shortcutIcon = [{ src: `${icons}/icon-192.png`, sizes: '192x192', type: 'image/png' as const }];
   return {
     id: scoped,
     name: 'Doctiling Chat',
@@ -78,6 +96,12 @@ export function manifestFor(locale: Language, { startUrl, scope, iconsBase = '/c
       { src: `${icons}/maskable-192.png`, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
       { src: `${icons}/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
+    shortcuts: [
+      { name: COPY[locale].shortcutAsk, short_name: COPY[locale].shortcutAsk, url: `${start}/kb?mode=ask`, icons: shortcutIcon },
+      { name: COPY[locale].shortcutSearch, short_name: COPY[locale].shortcutSearch, url: `${start}/kb?mode=search`, icons: shortcutIcon },
+      { name: COPY[locale].shortcutSettings, short_name: COPY[locale].shortcutSettings, url: `${start}/settings`, icons: shortcutIcon },
+    ],
+    share_target: { action: `${start}${SHARE_PATH}`, method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
   };
 }
 

@@ -8,6 +8,7 @@ import { useChat } from '../lib/chat-context';
 import { filterDocuments, loadDocuments, useDocumentsCache } from '../lib/documents';
 import { navigate } from '../lib/router';
 import { getPrefs, setPrefs } from '../lib/storage';
+import { SHARE_PATH } from '../pwa';
 
 export type HomeMode = 'search' | 'ask';
 
@@ -20,6 +21,23 @@ const fold = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
+
+type Launch = { mode?: HomeMode; text?: string; consumed: boolean };
+
+/** Shortcut mode and shared text/link from the URL the app was launched with. */
+function readLaunch(): Launch {
+  if (typeof window === 'undefined') return { consumed: false };
+  const params = new URLSearchParams(window.location.search);
+  const sharedText = params.get('text')?.trim() ?? '';
+  const sharedUrl = params.get('url')?.trim() ?? '';
+  // Some apps also put the link inside `text`: keep it once.
+  const joined = sharedUrl && !sharedText.includes(sharedUrl) ? [sharedText, sharedUrl].filter(Boolean).join('\n') : sharedText;
+  const text = joined || params.get('title')?.trim() || undefined;
+  const fromShare = window.location.pathname.endsWith(SHARE_PATH) || text !== undefined;
+  const asked = params.get('mode');
+  const mode: HomeMode | undefined = fromShare ? 'ask' : asked === 'ask' || asked === 'search' ? asked : undefined;
+  return { mode, text, consumed: fromShare || mode !== undefined };
+}
 
 type Result =
   | { kind: 'kb'; kb: KnowledgeBaseItem }
@@ -54,8 +72,11 @@ function useAllDocuments(items: KnowledgeBaseItem[], enabled: boolean) {
 export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] | null; className?: string }) {
   const { t } = useLanguage();
   const { paths } = useChat();
-  const [mode, setMode] = React.useState<HomeMode>('search');
-  const [text, setText] = React.useState('');
+  // What the launch brought: a shortcut (`?mode=ask|search`) or the share sheet
+  // (`/share?title=&text=&url=`, manifest `share_target`) — read once, then dropped from the URL.
+  const [launch] = React.useState(readLaunch);
+  const [mode, setMode] = React.useState<HomeMode>(launch.mode ?? 'search');
+  const [text, setText] = React.useState(launch.text ?? '');
   const [active, setActive] = React.useState(0);
   const [kbId, setKbId] = React.useState<string | undefined>(() => getPrefs().lastKbId);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
@@ -106,6 +127,12 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
       submit();
     }
   };
+
+  React.useEffect(() => {
+    if (!launch.consumed) return;
+    window.history.replaceState(window.history.state, '', paths.kbs());
+    inputRef.current?.focus();
+  }, [launch, paths]);
 
   // ⌘K / Ctrl+K: focus the field in search mode.
   React.useEffect(() => {

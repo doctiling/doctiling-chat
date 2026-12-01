@@ -23,6 +23,18 @@ describe('manifestFor (T069)', () => {
     expect(manifestFor('en', { startUrl: '/en/chat', scope: '/en/chat' }).scope).toBe('/en/chat/');
   });
 
+  it('offers long-press shortcuts (ask, search, settings) and a GET share target under its scope', () => {
+    expect(m.shortcuts.map((x) => [x.name, x.url])).toEqual([
+      ['Preguntar', '/es/chat/kb?mode=ask'],
+      ['Buscar', '/es/chat/kb?mode=search'],
+      ['Ajustes', '/es/chat/settings'],
+    ]);
+    expect(m.share_target).toEqual({ action: '/es/chat/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } });
+    for (const x of m.shortcuts) expect(x.url.startsWith(m.scope)).toBe(true);
+    expect(m.share_target.action.startsWith(m.scope)).toBe(true);
+    expect(manifestFor('en', { startUrl: '/en/chat/', scope: '/en/chat/' }).shortcuts[0]).toMatchObject({ name: 'Ask', url: '/en/chat/kb?mode=ask' });
+  });
+
   it('ships its own icons (any + maskable, 192 and 512) under iconsBase and they exist in public/icons', () => {
     const purposes = (p: string) => m.icons.filter((i) => i.purpose === p).map((i) => i.sizes).sort();
     expect(purposes('any')).toEqual(['192x192', '512x512']);
