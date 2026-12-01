@@ -2,6 +2,16 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.16.0 — el inicio del chat es como el del studio; la cabecera enlaza a la wiki y al chat público (doctiling-web ≥ 0.89.0)
+
+- El inicio muestra la bienvenida del studio: título, tarjeta con los pasos y la barra **Buscar / Preguntar**. Buscar
+  encuentra bases por nombre y documentos por título; Preguntar abre la base elegida y envía la pregunta. En el
+  teléfono la bienvenida va sobre la lista de bases y la barra queda fija abajo.
+- La cabecera de una base ya no tiene «Compartir»: enlaza a su **wiki** y a su **chat público** cuando existen, en
+  una pestaña nueva.
+- Requiere `@doctiling/ui` con `WelcomeHero`, `WelcomeShowcase` y `PromptComposer`, y `wikiId` / `publicChatSlug` en
+  `/api/chat/knowledge-bases` (doctiling-web 0.89.0).
+
 ## 0.15.0 — el chat edita el documento abierto, con Mantener / Deshacer (doctiling-web spec 086, ≥ 0.74.0)
 
 - El agente sabe qué documento está abierto junto al chat: «otra fila», «esta tabla» o «este párrafo» se refieren a

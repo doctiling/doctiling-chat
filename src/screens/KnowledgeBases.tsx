@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { BookOpen, ChevronRight, Hourglass, Layers, Loader2, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { HomeComposer } from '../components/HomeComposer';
 import { IconButton } from '../components/IconButton';
 import { InstallButton } from '../components/InstallButton';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -9,6 +10,7 @@ import { ApiError, type KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { navigate } from '../lib/router';
+import { WelcomeIntro } from './Welcome';
 import { getPrefs, setPrefs } from '../lib/storage';
 
 // Grouping by access (a view preference, not a rule: the server already decided
@@ -172,8 +174,10 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
             </button>
           </div>
         )}
+        {/* Phone: the same welcome as the desktop's right column, above the list (or the empty state). */}
+        {!sidebar && items && <WelcomeIntro stacked />}
         {items && items.length === 0 && (
-          <section className="flex flex-col items-center px-8 py-16 text-center" data-testid="kb-empty">
+          <section className={`flex flex-col items-center px-8 text-center ${sidebar ? 'py-16' : 'border-t border-border py-8'}`} data-testid="kb-empty">
             <BookOpen className="h-10 w-10 text-muted-foreground" strokeWidth={1.25} aria-hidden="true" />
             <h2 className="mt-4 font-display text-lg font-semibold">{t('kb.empty.title')}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t('kb.empty.body')}</p>
@@ -181,6 +185,9 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
         )}
         {items && items.length > 0 && (
           <div ref={listRef} onKeyDown={onListKeyDown}>
+            {!sidebar && (
+              <h2 className="border-y border-border px-4 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('home.yourBases')}</h2>
+            )}
             {grouped ? (
               GROUPS.map((g) => {
                 const members = items.filter((kb) => (g.roles as ReadonlyArray<string>).includes(kb.role));
@@ -202,6 +209,12 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           </div>
         )}
       </div>
+      {/* Phone: the home's prompt bar (search / ask) pinned under the list; the desktop has it in the right column. */}
+      {!sidebar && items && (
+        <div className="safe-bottom border-t border-border bg-background px-3 pt-2">
+          <HomeComposer items={items} />
+        </div>
+      )}
     </Root>
   );
 }

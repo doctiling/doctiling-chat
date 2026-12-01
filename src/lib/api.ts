@@ -103,6 +103,10 @@ export type KnowledgeBaseItem = {
   updatedAt: number;
   hasPending: boolean;
   isRunning: boolean;
+  /** The base's published wiki (`/{locale}/p/{wikiId}`); null/absent = none. */
+  wikiId?: string | null;
+  /** The base's public chat (`/{locale}/c/{slug}`), when on and not blocked; null/absent = none. */
+  publicChatSlug?: string | null;
   /** Public mode only (web spec 076): the instance keeps visitor questions for this many days. */
   contentNotice?: { retentionDays: number };
 };

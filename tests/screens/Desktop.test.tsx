@@ -80,13 +80,16 @@ describe('Desktop shell (two columns from md)', () => {
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
 
-  it('[TS-460] / renders the list next to an empty state asking to pick a base', async () => {
+  it('[TS-460] / renders the list next to the welcome: hero, showcase and the search/ask prompt bar', async () => {
     setViewport('desktop');
     mockFetch([kbs()]);
     renderChatApp();
     expect(await screen.findByRole('navigation', { name: 'Bases de conocimiento' })).toBeInTheDocument();
-    expect(await screen.findByTestId('desktop-empty')).toHaveTextContent('Elige una base para empezar');
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const home = await screen.findByTestId('desktop-empty');
+    expect(within(home).getByRole('heading', { level: 1, name: 'Pregunta a tus bases de conocimiento' })).toBeVisible();
+    expect(within(home).getByTestId('welcome-showcase')).toHaveTextContent('Elige una base');
+    expect(within(home).getByRole('textbox', { name: 'Buscar bases de conocimiento y documentos…' })).toBeVisible();
+    expect(within(home).getByRole('tab', { name: 'Buscar' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('[TS-460] /settings renders the list on the left and Settings on the right', async () => {
