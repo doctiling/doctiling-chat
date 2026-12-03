@@ -2,6 +2,22 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.20.0 — el chat es un sistema propio: opciones de la base, wiki y chat público adentro, y todo al día (doctiling-web ≥ 0.100.0)
+
+- **Nada lleva al estudio** salvo «Ir al estudio» en Ajustes. El menú ⋮ de la base edita aquí mismo los **tokens MCP**
+  (dueño: crear para toda la base, de lectura o escritura, ver y revocar; el token se muestra una vez) y la
+  **configuración del chat** (instrucciones del chat, habilidad, herramientas, largo máximo, citas, reglas y días que
+  dura una conversación). Un documento recién creado se abre en el chat.
+- **Wiki y chat público dentro del chat**, navegables y con flecha para volver; ya no abren otra ventana (que dejaba
+  sin salida a la app instalada). Botón **Compartir** en ambos y en el propio chat público: compartir del teléfono,
+  copiar enlace, WhatsApp, X, LinkedIn, Facebook y correo.
+- **La cabecera de la lista** es solo el ícono de Doctiling, que lleva al inicio del chat.
+- **Al día**: un documento abierto que se borra lo dice (antes seguía la copia vieja), el conteo de documentos de la
+  lista se actualiza solo, y crear un documento o deshacer un turno actualiza todas las listas de la base.
+- **Borrar un bloque** se aprueba viendo lo que dice el bloque, no su código.
+- **Conversación vencida o larga** (doctiling-web spec 094): aviso cuando el servidor borró una conversación sin uso, y
+  sugerencia de empezar otra a partir de 40 mensajes.
+
 ## 0.19.0 — crear bases desde el chat, menú ⋮ de la base y cierre de sesión que sí cierra (doctiling-web ≥ 0.99.0)
 
 - **Nueva base** se crea en el chat: nombre e **instrucciones del agente** (opcional); lo demás queda con los valores
