@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeft, FileText, Files, MoreVertical, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileText, Files, MoreVertical, Share2, Trash2 } from 'lucide-react';
 import { Badge } from '@doctiling/ui/atoms/badge';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
@@ -9,6 +9,7 @@ import { NewDocumentSheet } from '../components/NewDocumentSheet';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { IconButton } from '../components/IconButton';
 import { KbMenuSheet } from '../components/KbMenuSheet';
+import { ShareSheet } from '../components/ShareSheet';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -80,6 +81,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const [loadError, setLoadError] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [clearOpen, setClearOpen] = React.useState(false);
+  const [sharing, setSharing] = React.useState(false);
   // Web spec 094: the server erased a conversation idle past its days; said until the next message.
   const [expired, setExpired] = React.useState(false);
   const userMessages = turns.filter((x) => x.role === 'user').length;
@@ -364,6 +366,12 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             <Files strokeWidth={1.75} />
           </IconButton>
         )}
+        {/* Owner 2026-12-03: the public chat shares itself, like the published wiki. */}
+        {publicMode && (
+          <IconButton label={t('share.open')} onClick={() => setSharing(true)} data-testid="public-share">
+            <Share2 strokeWidth={1.75} />
+          </IconButton>
+        )}
         <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
           <Trash2 strokeWidth={1.75} />
         </IconButton>
@@ -374,6 +382,9 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           </IconButton>
         )}
       </header>
+      {publicMode && (
+        <ShareSheet open={sharing} onOpenChange={setSharing} url={typeof window === 'undefined' ? '' : window.location.pathname} name={resolvedName ?? t('kb.title')} />
+      )}
       {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} />}
       <OfflineBanner onRetry={() => void load()} />
       {!publicMode && expired && (

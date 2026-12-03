@@ -584,5 +584,25 @@
     "retention": "Days an unused conversation lasts",
     "retentionHint": "After that long without activity, each person's conversation is erased (1 to {max} days).",
     "retentionDefault": "The instance's"
+  },
+  "share": {
+    "open": "Share",
+    "title": "Share",
+    "native": "Share with…",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "to": {
+      "whatsapp": "WhatsApp",
+      "x": "X",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "email": "Email"
+    }
+  },
+  "published": {
+    "wiki": "Wiki",
+    "chat": "Public chat",
+    "back": "Back to the conversation",
+    "missing": "This base has not published that."
   }
 }

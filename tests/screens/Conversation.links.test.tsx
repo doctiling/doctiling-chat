@@ -12,21 +12,22 @@ const routes = (extra: Record<string, unknown>) => [
 ];
 
 // The ⋮ of the header links to what the base has published — its wiki and its public chat —
-// each only when it exists, opened in a new tab. No "share" button any more.
+// each only when it exists, shown inside the chat (owner 2026-12-03).
 describe('Conversation ⋮ menu: wiki and public chat links', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows both when the base has a wiki and a public chat, and opens them in a new tab', async () => {
+  it('shows both when the base has a wiki and a public chat, and opens them inside the chat, never another window', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     mockFetch(routes({ wikiId: 'pub-1', publicChatSlug: 'slug-1' }));
     renderApp(<Conversation kbId="kb-pol" kbName="Políticas" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Base options' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Open the wiki' }));
-    expect(open).toHaveBeenCalledWith('/en/p/pub-1', '_blank', 'noopener,noreferrer');
+    expect(window.location.pathname).toMatch(/\/kb\/kb-pol\/wiki$/);
     await userEvent.click(screen.getByRole('button', { name: 'Base options' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Open the public chat' }));
-    expect(open).toHaveBeenCalledWith('/en/c/slug-1', '_blank', 'noopener,noreferrer');
-    expect(screen.queryByRole('button', { name: /share/i })).not.toBeInTheDocument();
+    expect(window.location.pathname).toMatch(/\/kb\/kb-pol\/public-chat$/);
+    // Owner 2026-12-03: another window strands the installed app.
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('shows only what exists', async () => {

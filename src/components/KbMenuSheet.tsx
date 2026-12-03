@@ -7,6 +7,7 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type SessionAccess } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { navigate } from '../lib/router';
 import { SYSTEM_PROMPT_MAX } from './NewKnowledgeBaseSheet';
 import { McpTokensSheet } from './McpTokensSheet';
 import { ChatSettingsSheet } from './ChatSettingsSheet';
@@ -48,11 +49,12 @@ function MenuItem({ icon: Icon, label, hint, onSelect, testId }: ItemProps) {
  */
 export function KbMenuSheet({ open, onOpenChange, kbId, role, links }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useLanguage();
-  const { api } = useChat();
+  const { api, paths } = useChat();
   const [editing, setEditing] = React.useState<null | 'prompt' | 'mcp' | 'chat'>(null);
   const setPanel = (panel: 'prompt' | 'mcp' | 'chat') => (o: boolean) => setEditing(o ? panel : null);
   const manages = role === 'owner' || role === 'admin';
-  const openTab = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
+  // Owner 2026-12-03: published pages open inside the chat (another window strands the installed app).
+  const openPublished = (kind: 'wiki' | 'chat') => navigate(paths.published(kbId, kind));
   const then = (fn: () => void) => () => {
     onOpenChange(false);
     fn();
@@ -62,9 +64,9 @@ export function KbMenuSheet({ open, onOpenChange, kbId, role, links }: Props & {
     <>
       <Sheet open={open} onOpenChange={onOpenChange} heading={t('kb.menu.title')}>
         <ul className="divide-y divide-border pb-2" data-testid="kb-menu">
-          {links.wiki && <MenuItem icon={BookOpenText} label={t('kb.menu.wiki')} testId="open-wiki" onSelect={then(() => openTab(links.wiki!))} />}
+          {links.wiki && <MenuItem icon={BookOpenText} label={t('kb.menu.wiki')} testId="open-wiki" onSelect={then(() => openPublished('wiki'))} />}
           {links.publicChat && (
-            <MenuItem icon={MessageCircle} label={t('kb.menu.publicChat')} testId="open-public-chat" onSelect={then(() => openTab(links.publicChat!))} />
+            <MenuItem icon={MessageCircle} label={t('kb.menu.publicChat')} testId="open-public-chat" onSelect={then(() => openPublished('chat'))} />
           )}
           {manages && api.systemPrompt && (
             <MenuItem icon={ScrollText} label={t('kb.menu.systemPrompt')} testId="menu-system-prompt" onSelect={then(() => setEditing('prompt'))} />

@@ -584,5 +584,25 @@
     "retention": "Días que dura una conversación sin uso",
     "retentionHint": "Pasado ese tiempo sin actividad, la conversación de cada persona se borra (de 1 a {max} días).",
     "retentionDefault": "Los de la instancia"
+  },
+  "share": {
+    "open": "Compartir",
+    "title": "Compartir",
+    "native": "Compartir con…",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "to": {
+      "whatsapp": "WhatsApp",
+      "x": "X",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "email": "Correo"
+    }
+  },
+  "published": {
+    "wiki": "Wiki",
+    "chat": "Chat público",
+    "back": "Volver a la conversación",
+    "missing": "Esta base no tiene eso publicado."
   }
 }
