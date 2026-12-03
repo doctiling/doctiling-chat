@@ -12,6 +12,8 @@ import { useLanguage } from '../i18n/use-language';
 import type { DocumentListItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { useOnline } from '../lib/online';
+import { navigate } from '../lib/router';
+import { emitLocal } from '../lib/realtime';
 
 type Method = 'generate' | 'blank' | 'table' | 'graph' | 'convert';
 
@@ -47,7 +49,7 @@ const EMPTY_TYPE = { blank: 'text', table: 'database', graph: 'graph' } as const
 // (convert, generate) end in one "Index now?" question per operation, empty ones offer the studio or the agent.
 export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated, onAskAgent }: Props) {
   const { t } = useLanguage();
-  const { studioHref } = useChat();
+  const { api, paths } = useChat();
   const online = useOnline();
   const [open, setOpen] = React.useState(false);
   const [step, setStep] = React.useState<Step>({ kind: 'methods' });
@@ -60,7 +62,11 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
     setOpen(true);
   };
   const close = () => setOpen(false);
-  const created = (documents: DocumentListItem[]) => onCreated?.(documents);
+  const created = (documents: DocumentListItem[]) => {
+    // Every list and count of the base follows, not only the screen that opened this sheet (owner 2026-12-03).
+    emitLocal(api, { kind: 'kb.documents', kbId });
+    onCreated?.(documents);
+  };
 
   const trigger =
     variant === 'icon' ? (
@@ -145,8 +151,18 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
         {step.kind === 'created' && (
           <div className="space-y-3" data-testid="document-created">
             <p className="text-sm text-muted-foreground">{t('newDocument.created.body', { title: step.document.title })}</p>
-            <Button asChild variant="outline" size="lg" className="w-full">
-              <a href={`${studioHref.replace(/\/+$/, '')}/${encodeURIComponent(kbId)}/${encodeURIComponent(step.document.id)}`}>{t('newDocument.created.openStudio')}</a>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              data-testid="open-created-document"
+              onClick={() => {
+                const docId = step.document.id;
+                close();
+                navigate(paths.document(kbId, docId));
+              }}
+            >
+              {t('newDocument.created.open')}
             </Button>
             {onAskAgent && (
               <Button

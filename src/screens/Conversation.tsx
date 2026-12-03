@@ -304,6 +304,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       try {
         const result = await api.turnChanges(kbId, change.turnId, action);
         if (action === 'undo') {
+          // An undo can bring a deleted document back or remove a created one: the list and counts follow too.
+          emitLocal(api, { kind: 'kb.documents', kbId });
           for (const d of change.documents) emitLocal(api, { kind: 'doc.changed', kbId, docId: d.id });
           push({
             message:

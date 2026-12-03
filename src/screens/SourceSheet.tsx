@@ -92,6 +92,8 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
     if (event.type === 'resync') return setVersion((v) => v + 1);
     const s = event.signal;
     if (s.kind === 'doc.changed' && s.kbId === kbId && (s.docId === docId || s.docId === ANY_DOCUMENT)) setVersion((v) => v + 1);
+    // A trash or a restore is announced only as a list change: the open document checks it still exists.
+    else if (s.kind === 'kb.documents' && s.kbId === kbId) setVersion((v) => v + 1);
   });
   React.useEffect(() => {
     if (!docId || version === 0) return;
@@ -104,7 +106,13 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
           setError(null);
         }
       })
-      .catch(() => undefined);
+      .catch((e: unknown) => {
+        // Deleted meanwhile (the agent, a member, the trash): stop showing the old copy (owner 2026-12-03).
+        // Any other failure keeps what is shown.
+        if (cancelled || !(e instanceof ApiError && e.status === 404 && e.code !== 'chat_disabled')) return;
+        setDoc(null);
+        setError('notFound');
+      });
     return () => {
       cancelled = true;
     };

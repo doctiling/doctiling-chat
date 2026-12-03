@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeft, Download, ExternalLink, LayoutDashboard, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
+import { ArrowLeft, Download, LayoutDashboard, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { IconButton } from '../components/IconButton';
@@ -256,10 +256,6 @@ export function Settings() {
               {t('app.loading')}
             </p>
           )}
-          <a href={studioHref} onClick={() => setPrefs({ entry: 'studio' })} className="mt-3 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
-            {t('settings.openStudio')}
-            <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          </a>
         </section>
 
         <section className="mt-4 rounded-xl border border-border bg-card p-4 text-card-foreground">

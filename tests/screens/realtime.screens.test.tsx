@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Conversation } from '../../src/screens/Conversation';
 import { Documents } from '../../src/screens/Documents';
 import { SourceSheet } from '../../src/screens/SourceSheet';
+import { KnowledgeBases } from '../../src/screens/KnowledgeBases';
 import { json, mockFetch, ndjson, on, renderApp } from '../helpers/render';
 import { stubEventSource } from '../helpers/event-source';
 
@@ -88,5 +89,58 @@ describe('live source sheet', () => {
     expect(within(dialog).queryByRole('status')).toBeNull();
     await waitFor(() => expect(dialog).toHaveTextContent('Twenty days.'));
     expect(calls).toBe(2);
+  });
+});
+
+// Owner 2026-12-03: the agent trashed the open document; the panel kept it and the counts stayed stale.
+describe('deletion, creation and edits stay in sync', () => {
+  it('the open document says it is gone once it is trashed (signal = list change), instead of the old copy', async () => {
+    const es = stubEventSource();
+    let gone = false;
+    mockFetch([
+      {
+        match: on('GET', /\/documents\/d1$/),
+        respond: () => (gone ? json({ error: 'not_found' }, 404) : json({ id: 'd1', title: 'Fever log', type: 'text', markdown: 'Day 1.', updatedAt: 1 })),
+      },
+    ]);
+    renderApp(<SourceSheet kbId="kb-1" docId="d1" onClose={() => {}} />);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveTextContent('Day 1.'));
+    gone = true;
+    es.last().signal({ kind: 'kb.documents', kbId: 'kb-1' });
+    expect(await within(dialog).findByTestId('source-error')).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent('Day 1.');
+  });
+
+  it('an edit that fails to refetch for another reason keeps what is shown', async () => {
+    const es = stubEventSource();
+    let fail = false;
+    mockFetch([
+      { match: on('GET', /\/documents\/d1$/), respond: () => (fail ? json({ error: 'boom' }, 500) : json({ id: 'd1', title: 'Fever log', type: 'text', markdown: 'Day 1.', updatedAt: 1 })) },
+    ]);
+    renderApp(<SourceSheet kbId="kb-1" docId="d1" onClose={() => {}} />);
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveTextContent('Day 1.'));
+    fail = true;
+    es.last().signal({ kind: 'doc.changed', kbId: 'kb-1', docId: 'd1' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(dialog).toHaveTextContent('Day 1.');
+    expect(within(dialog).queryByTestId('source-error')).toBeNull();
+  });
+
+  it('the base list beside a conversation refreshes its document count on a list change of the open base', async () => {
+    const es = stubEventSource();
+    let count = 3;
+    mockFetch([
+      {
+        match: on('GET', '/api/chat/knowledge-bases'),
+        respond: () => json({ items: [{ id: 'kb-1', name: 'Salud', description: null, role: 'owner', documentCount: count, updatedAt: 1, hasPending: false, isRunning: false }] }),
+      },
+    ]);
+    renderApp(<KnowledgeBases variant="sidebar" selectedId="kb-1" />);
+    expect(await screen.findByText('3 documents')).toBeInTheDocument();
+    count = 2;
+    es.last().signal({ kind: 'kb.documents', kbId: 'kb-1' });
+    expect(await screen.findByText('2 documents')).toBeInTheDocument();
   });
 });

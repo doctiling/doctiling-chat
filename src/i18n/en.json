@@ -12,7 +12,7 @@
   },
   "kb": {
     "title": "Knowledge bases",
-    "subtitle": "Only what has been shared with you.",
+    "home": "Chat home",
     "empty": {
       "title": "Nothing shared with you yet",
       "body": "Someone in your organisation needs to share a knowledge base with you. When they do, it appears here."
@@ -59,9 +59,9 @@
       "publicChat": "Open the public chat",
       "systemPrompt": "Agent instructions",
       "mcp": "MCP tokens",
-      "mcpHint": "Opens in the studio",
+      "mcpHint": "Connect other assistants to this base",
       "chatSettings": "Chat settings",
-      "chatSettingsHint": "Opens in the studio"
+      "chatSettingsHint": "Chat instructions, tools and rules"
     }
   },
   "conversation": {
@@ -125,6 +125,7 @@
         "delete_document": "Delete the document \"{name}\" (recoverable from the trash)",
         "delete_collection": "Delete the collection \"{name}\" (its documents are kept)",
         "delete_block": "Delete a block from \"{name}\"",
+        "delete_block_text": "Delete from \"{name}\" the block that reads: \"{block}\"",
         "delete_graph_entity": "Delete the entity \"{name}\" from the graph",
         "delete_graph_relation": "Delete a relation of \"{name}\" from the graph",
         "delete_table_row": "Delete a row from the table \"{name}\"",
@@ -216,7 +217,6 @@
     "signOutHint": "Close your studio session on this device",
     "install": "Install the app",
     "loadFailed": "Your account could not be loaded.",
-    "openStudio": "Open the studio",
     "voice": {
       "title": "Voice",
       "body": "Replies can be read aloud with your device's own voice.",
@@ -352,7 +352,7 @@
     "created": {
       "heading": "Document created",
       "body": "\"{title}\" is in the base, not indexed yet.",
-      "openStudio": "Open in the studio",
+      "open": "Open the document",
       "askAgent": "Ask the agent to fill it",
       "askAgentText": "Fill in this document: ",
       "done": "Done"
@@ -479,6 +479,104 @@
     "errors": {
       "forbidden_manage": "Only whoever manages this base can change its instructions.",
       "unknown": "They could not be saved. Try again."
+    }
+  },
+  "mcp": {
+    "title": "MCP tokens",
+    "body": "Connect an external assistant (for example Claude or Cursor) to this base. Each token reaches the whole base.",
+    "endpoint": "MCP server address",
+    "list": "Active tokens",
+    "empty": "This base has no tokens yet.",
+    "new": "New token",
+    "name": "Name",
+    "namePlaceholder": "E.g.: My assistant",
+    "allowWrite": "Allow writing",
+    "allowWriteHint": "Can create and edit documents; otherwise read only.",
+    "create": "Create token",
+    "copy": "Copy",
+    "copied": "Copied",
+    "revoke": "Revoke \"{name}\"",
+    "revoked": "Token revoked.",
+    "scope": {
+      "read": "Read",
+      "write": "Read and write"
+    },
+    "someDocuments": "{count} documents",
+    "created": {
+      "title": "Token \"{name}\" created",
+      "once": "Copy it now: it is not shown again.",
+      "secret": "Token"
+    },
+    "errors": {
+      "forbidden_owner": "Only the owner of this base can manage its MCP tokens.",
+      "disabled": "MCP is turned off in this workspace.",
+      "policy_denied": "The workspace policy does not allow MCP right now.",
+      "restricted": "This base is classified as restricted: it does not leave through MCP.",
+      "deletionPending": "Your account has a pending deletion.",
+      "forbidden": "Your role cannot create MCP tokens.",
+      "unknown": "Could not complete it. Try again."
+    }
+  },
+  "chatSettings": {
+    "title": "Chat settings",
+    "body": "How this base's chat answers.",
+    "prompt": "Chat instructions",
+    "promptHint": "Added to the agent's instructions, in the chat only.",
+    "defaultSkill": "Default skill",
+    "noSkill": "None",
+    "limitTools": "Limit tools",
+    "toolsAll": "Uses each person's own tools.",
+    "toolsCount": "{selected} of {max} chosen",
+    "maxLength": "Longest message (characters)",
+    "noLimit": "No limit",
+    "citations": "Log answers without citations",
+    "citationsHint": "Keeps a record when an answer does not cite the base.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Settings saved.",
+    "rules": {
+      "title": "Rules",
+      "empty": "No rules.",
+      "add": "Add rule",
+      "remove": "Remove rule",
+      "sideLabel": "Where it applies",
+      "kindLabel": "What it detects",
+      "actionLabel": "What it does",
+      "message": "Message for the person (optional)",
+      "side": {
+        "input": "In the question",
+        "output": "In the answer"
+      },
+      "kind": {
+        "terms": "Words",
+        "pii": "Personal data",
+        "injection": "Attempt to manipulate the agent",
+        "regex": "Pattern"
+      },
+      "value": {
+        "terms": "Words separated by commas",
+        "regex": "Regular expression"
+      },
+      "pii": {
+        "email": "Email",
+        "phone": "Phone",
+        "card": "Card",
+        "national_id": "National ID"
+      },
+      "action": {
+        "block": "Block",
+        "mask": "Mask",
+        "redact": "Redact",
+        "log": "Log only"
+      }
+    },
+    "errors": {
+      "forbidden_manage": "Only whoever manages this base can change its settings.",
+      "invalid": "Some value is not valid.",
+      "invalidRegex": "A pattern is not a valid regular expression.",
+      "unknownTool": "A tool no longer exists; reload.",
+      "unknownSkill": "The skill no longer exists; reload.",
+      "unknown": "Could not save. Try again."
     }
   }
 }

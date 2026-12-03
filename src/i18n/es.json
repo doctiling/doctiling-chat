@@ -12,7 +12,7 @@
   },
   "kb": {
     "title": "Bases de conocimiento",
-    "subtitle": "Solo lo que te han compartido.",
+    "home": "Inicio del chat",
     "empty": {
       "title": "Aún no te han compartido nada",
       "body": "Alguien de tu organización tiene que compartirte una base de conocimiento. Cuando lo haga, aparece aquí."
@@ -59,9 +59,9 @@
       "publicChat": "Abrir el chat público",
       "systemPrompt": "Instrucciones del agente",
       "mcp": "Tokens MCP",
-      "mcpHint": "Se abre en el estudio",
+      "mcpHint": "Conecta otros asistentes a esta base",
       "chatSettings": "Configuración del chat",
-      "chatSettingsHint": "Se abre en el estudio"
+      "chatSettingsHint": "Instrucciones del chat, herramientas y reglas"
     }
   },
   "conversation": {
@@ -125,6 +125,7 @@
         "delete_document": "Borrar el documento \"{name}\" (recuperable desde la papelera)",
         "delete_collection": "Borrar la colección \"{name}\" (sus documentos se conservan)",
         "delete_block": "Borrar un bloque de \"{name}\"",
+        "delete_block_text": "Borrar de «{name}» el bloque que dice: «{block}»",
         "delete_graph_entity": "Borrar la entidad \"{name}\" del grafo",
         "delete_graph_relation": "Borrar una relación de \"{name}\" del grafo",
         "delete_table_row": "Borrar una fila de la tabla \"{name}\"",
@@ -216,7 +217,6 @@
     "signOutHint": "Cierra tu sesión del estudio en este dispositivo",
     "install": "Instalar la app",
     "loadFailed": "No se pudo cargar tu cuenta.",
-    "openStudio": "Abrir el estudio",
     "voice": {
       "title": "Voz",
       "body": "Las respuestas pueden leerse en voz alta con la voz de tu dispositivo.",
@@ -352,7 +352,7 @@
     "created": {
       "heading": "Documento creado",
       "body": "\"{title}\" está en la base, todavía sin indexar.",
-      "openStudio": "Abrir en el estudio",
+      "open": "Abrir el documento",
       "askAgent": "Pedir al agente que lo llene",
       "askAgentText": "Llena este documento: ",
       "done": "Listo"
@@ -479,6 +479,104 @@
     "errors": {
       "forbidden_manage": "Solo quien administra esta base puede cambiar sus instrucciones.",
       "unknown": "No se pudieron guardar. Inténtalo de nuevo."
+    }
+  },
+  "mcp": {
+    "title": "Tokens MCP",
+    "body": "Conecta un asistente externo (por ejemplo Claude o Cursor) a esta base. Cada token llega a toda la base.",
+    "endpoint": "Dirección del servidor MCP",
+    "list": "Tokens activos",
+    "empty": "Esta base todavía no tiene tokens.",
+    "new": "Nuevo token",
+    "name": "Nombre",
+    "namePlaceholder": "Ej.: Mi asistente",
+    "allowWrite": "Permitir escritura",
+    "allowWriteHint": "Puede crear y editar documentos; si no, solo lee.",
+    "create": "Crear token",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "revoke": "Revocar «{name}»",
+    "revoked": "Token revocado.",
+    "scope": {
+      "read": "Lectura",
+      "write": "Lectura y escritura"
+    },
+    "someDocuments": "{count} documentos",
+    "created": {
+      "title": "Token «{name}» creado",
+      "once": "Cópialo ahora: no se vuelve a mostrar.",
+      "secret": "Token"
+    },
+    "errors": {
+      "forbidden_owner": "Solo el dueño de esta base puede gestionar sus tokens MCP.",
+      "disabled": "MCP está desactivado en este espacio.",
+      "policy_denied": "La política del espacio no permite MCP ahora.",
+      "restricted": "Esta base está clasificada como restringida: no sale por MCP.",
+      "deletionPending": "Tu cuenta tiene una eliminación pendiente.",
+      "forbidden": "Tu rol no permite crear tokens MCP.",
+      "unknown": "No se pudo completar. Inténtalo de nuevo."
+    }
+  },
+  "chatSettings": {
+    "title": "Configuración del chat",
+    "body": "Cómo responde el chat de esta base.",
+    "prompt": "Instrucciones del chat",
+    "promptHint": "Se suman a las instrucciones del agente, solo en el chat.",
+    "defaultSkill": "Habilidad por defecto",
+    "noSkill": "Ninguna",
+    "limitTools": "Limitar herramientas",
+    "toolsAll": "Usa las herramientas de cada persona.",
+    "toolsCount": "{selected} de {max} elegidas",
+    "maxLength": "Largo máximo de un mensaje (caracteres)",
+    "noLimit": "Sin límite",
+    "citations": "Registrar respuestas sin citas",
+    "citationsHint": "Deja constancia cuando una respuesta no cita la base.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Configuración guardada.",
+    "rules": {
+      "title": "Reglas",
+      "empty": "Sin reglas.",
+      "add": "Agregar regla",
+      "remove": "Quitar regla",
+      "sideLabel": "Dónde aplica",
+      "kindLabel": "Qué detecta",
+      "actionLabel": "Qué hace",
+      "message": "Mensaje para la persona (opcional)",
+      "side": {
+        "input": "En la pregunta",
+        "output": "En la respuesta"
+      },
+      "kind": {
+        "terms": "Palabras",
+        "pii": "Datos personales",
+        "injection": "Intento de manipular al agente",
+        "regex": "Patrón"
+      },
+      "value": {
+        "terms": "Palabras separadas por comas",
+        "regex": "Expresión regular"
+      },
+      "pii": {
+        "email": "Correo",
+        "phone": "Teléfono",
+        "card": "Tarjeta",
+        "national_id": "Documento de identidad"
+      },
+      "action": {
+        "block": "Bloquear",
+        "mask": "Ocultar",
+        "redact": "Tachar",
+        "log": "Solo registrar"
+      }
+    },
+    "errors": {
+      "forbidden_manage": "Solo quien administra esta base puede cambiar su configuración.",
+      "invalid": "Algún valor no es válido.",
+      "invalidRegex": "Un patrón no es una expresión regular válida.",
+      "unknownTool": "Una herramienta ya no existe; recarga.",
+      "unknownSkill": "La habilidad ya no existe; recarga.",
+      "unknown": "No se pudo guardar. Inténtalo de nuevo."
     }
   }
 }
