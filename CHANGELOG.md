@@ -2,6 +2,17 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.19.0 — crear bases desde el chat, menú ⋮ de la base y cierre de sesión que sí cierra (doctiling-web ≥ 0.99.0)
+
+- **Nueva base** se crea en el chat: nombre e **instrucciones del agente** (opcional); lo demás queda con los valores
+  por defecto del estudio. El límite del plan o un rol sin permiso se explican en el mismo formulario.
+- **Menú ⋮** en la cabecera de una base: wiki y chat público (antes íconos sueltos) y, para quien la administra,
+  **Instrucciones del agente** (se editan aquí), **Tokens MCP** y **Configuración del chat** (se abren en el estudio).
+  Documentos y Limpiar siguen como botones.
+- **Ícono de Doctiling** junto a «Bases de conocimiento».
+- **Cerrar sesión** envía un formulario al estudio, que cierra la sesión en el servidor: antes un refresco de la sesión
+  podía volver a escribir la cookie y la persona seguía dentro.
+
 ## 0.18.0 — el chat en el teléfono: cabecera fija, nueva base, ir al estudio e instalar
 
 - **La cabecera ya no se va** al desplazar ni al abrir el teclado: la pantalla del chat queda fija y sigue lo visible.

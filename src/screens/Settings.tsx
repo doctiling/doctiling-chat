@@ -304,14 +304,16 @@ export function Settings() {
               {t('settings.goToStudio')}
             </a>
           </Button>
-          <SimpleTooltip label={t('settings.signOutHint')}>
-            <Button asChild variant="destructive" size="lg" className="w-full">
-              <a href={signOutHref} data-testid="sign-out">
+          {/* A form POST, not a link: the host signs out on the server, where clearing the session
+              cookie cannot be undone by a session refresh still in flight (web, device test 2026-12-03). */}
+          <form method="post" action={signOutHref} data-testid="sign-out-form">
+            <SimpleTooltip label={t('settings.signOutHint')}>
+              <Button type="submit" variant="destructive" size="lg" className="w-full" data-testid="sign-out">
                 <LogOut strokeWidth={1.75} aria-hidden="true" />
                 {t('settings.signOut')}
-              </a>
-            </Button>
-          </SimpleTooltip>
+              </Button>
+            </SimpleTooltip>
+          </form>
         </div>
         </div>
       </div>

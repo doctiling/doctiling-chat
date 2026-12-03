@@ -39,10 +39,29 @@
     "create": {
       "open": "Nueva base",
       "title": "Nueva base de conocimiento",
-      "body": "Ponle un nombre; la terminas de configurar en el estudio.",
+      "body": "Ponle un nombre y, si quieres, las instrucciones del agente. Lo demás queda con los valores por defecto.",
       "name": "Nombre",
       "placeholder": "Ej.: Políticas de RR. HH.",
-      "submit": "Continuar en el estudio"
+      "systemPrompt": "Instrucciones del agente (opcional)",
+      "systemPromptPlaceholder": "Ej.: Responde en tono cercano y cita siempre el documento.",
+      "submit": "Crear base",
+      "creating": "Creando…",
+      "errors": {
+        "limit_exceeded": "Llegaste al límite de bases de tu plan.",
+        "forbidden_create_kb": "Tu rol no permite crear bases de conocimiento.",
+        "unknown": "No se pudo crear la base. Inténtalo de nuevo."
+      }
+    },
+    "menu": {
+      "open": "Opciones de la base",
+      "title": "Opciones de la base",
+      "wiki": "Abrir la wiki",
+      "publicChat": "Abrir el chat público",
+      "systemPrompt": "Instrucciones del agente",
+      "mcp": "Tokens MCP",
+      "mcpHint": "Se abre en el estudio",
+      "chatSettings": "Configuración del chat",
+      "chatSettingsHint": "Se abre en el estudio"
     }
   },
   "conversation": {
@@ -159,9 +178,7 @@
       "undoneSkipped": "Cambios deshechos. {count} se conservaron porque alguien los cambió después.",
       "failed": "No se pudo completar. Inténtalo de nuevo.",
       "lead": "El agente cambió"
-    },
-    "openWiki": "Abrir la wiki de esta base",
-    "openPublicChat": "Abrir el chat público de esta base"
+    }
   },
   "sourceSheet": {
     "title": "Fuente",
@@ -450,5 +467,18 @@
       }
     },
     "yourBases": "Tus bases"
+  },
+  "systemPrompt": {
+    "title": "Instrucciones del agente",
+    "body": "Lo que el agente de esta base sigue en cada respuesta.",
+    "label": "Instrucciones",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Instrucciones guardadas.",
+    "loadFailed": "No se pudieron cargar las instrucciones.",
+    "errors": {
+      "forbidden_manage": "Solo quien administra esta base puede cambiar sus instrucciones.",
+      "unknown": "No se pudieron guardar. Inténtalo de nuevo."
+    }
   }
 }

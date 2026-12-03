@@ -81,6 +81,6 @@ describe('ChatApp (T075)', () => {
     renderChatApp({ version: '9.9.9' });
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
     expect(screen.getByTestId('version')).toHaveTextContent('9.9.9');
-    expect(screen.getByTestId('sign-out')).toHaveAttribute('href', HOST.signOutHref);
+    expect(screen.getByTestId('sign-out-form')).toHaveAttribute('action', HOST.signOutHref);
   });
 });

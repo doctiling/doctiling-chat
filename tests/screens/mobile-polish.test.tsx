@@ -1,7 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { IconButton } from '../../src/components/IconButton';
-import { newKnowledgeBaseHref } from '../../src/components/NewKnowledgeBaseSheet';
 import { KnowledgeBases } from '../../src/screens/KnowledgeBases';
 import { Settings } from '../../src/screens/Settings';
 import { HOST, json, mockFetch, on, renderApp, setViewport } from '../helpers/render';
@@ -22,21 +21,44 @@ describe('mobile polish', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
-  it('"New base" hands the name over to the studio create dialog (/kb?new=)', () => {
-    expect(newKnowledgeBaseHref('/es/kb', '  Políticas RR. HH. ')).toBe('/es/kb?new=Pol%C3%ADticas%20RR.%20HH.');
-    expect(newKnowledgeBaseHref('/es/kb?x=1', 'A')).toBe('/es/kb?x=1&new=A');
-  });
-
-  it('the base list offers "New base", which asks for a name before leaving', async () => {
+  it('"New base" creates the base in the chat with a name and instructions, then opens it', async () => {
     setViewport('mobile');
-    mockFetch([{ match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [kb] }) }]);
+    const { calls } = mockFetch([
+      { match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [kb] }) },
+      { match: on('POST', '/api/chat/knowledge-bases'), respond: () => json({ knowledgeBase: { id: 'kb-new', name: 'Ventas' } }, 201) },
+    ]);
     renderApp(<KnowledgeBases />, { language: 'es' });
     await screen.findByRole('button', { name: /Políticas/ });
     fireEvent.click(screen.getByTestId('new-kb'));
-    const submit = await screen.findByRole('button', { name: /Continuar en el estudio/ });
+    const submit = await screen.findByRole('button', { name: 'Crear base' });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'Ventas' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: ' Ventas ' } });
+    fireEvent.change(screen.getByTestId('new-kb-system-prompt'), { target: { value: 'Responde corto.' } });
     expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(window.location.pathname).toBe(`${HOST.basePath}/kb/kb-new`));
+    const post = calls.find((c) => c.init.method === 'POST')!;
+    expect(JSON.parse(String(post.init.body))).toEqual({ name: 'Ventas', systemPrompt: 'Responde corto.' });
+  });
+
+  it('a refused creation says why and stays in the form', async () => {
+    mockFetch([
+      { match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [kb] }) },
+      { match: on('POST', '/api/chat/knowledge-bases'), respond: () => json({ error: 'limit_exceeded', messageKey: 'chatApi.errors.kbLimit' }, 402) },
+    ]);
+    renderApp(<KnowledgeBases />, { language: 'es' });
+    await screen.findByRole('button', { name: /Políticas/ });
+    fireEvent.click(screen.getByTestId('new-kb'));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Nombre' }), { target: { value: 'Otra' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear base' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Llegaste al límite de bases de tu plan.');
+  });
+
+  it('the base list shows the product mark next to its title', async () => {
+    mockFetch([{ match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [kb] }) }]);
+    renderApp(<KnowledgeBases />, { language: 'es' });
+    await screen.findByRole('button', { name: /Políticas/ });
+    expect(screen.getByTestId('brand-mark')).toBeInTheDocument();
   });
 
   it('on a phone the prompt bar hint (keyboard shortcuts) is not shown', async () => {
