@@ -14,6 +14,7 @@ Consumers (doctiling-web) pin tags; every entry is a tag.
 - **La cabecera de la lista** es solo el ícono de Doctiling, que lleva al inicio del chat.
 - **Al día**: un documento abierto que se borra lo dice (antes seguía la copia vieja), el conteo de documentos de la
   lista se actualiza solo, y crear un documento o deshacer un turno actualiza todas las listas de la base.
+- **Paneles más limpios**: sin la línea sobre el título y sin el anillo en la ✕ al abrirlos (con teclado sigue apareciendo).
 - **Borrar un bloque** se aprueba viendo lo que dice el bloque, no su código.
 - **Conversación vencida o larga** (doctiling-web spec 094): aviso cuando el servidor borró una conversación sin uso, y
   sugerencia de empezar otra a partir de 40 mensajes.
