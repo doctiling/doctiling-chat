@@ -248,6 +248,11 @@ export type ChatApi = {
   /** NDJSON stream of GenerateEvent, ending in Saved or Error. */
   generateDocument: (kbId: string, body: GenerateBody, signal: AbortSignal) => Promise<Response>;
   indexDocuments: (kbId: string, documentIds: string[]) => Promise<IndexResult[]>;
+  /** Web spec 045 FR-011 amendment 2026-12-03: a new base with a name and a system prompt (the rest by default). Absent in the public chat. */
+  createKnowledgeBase?: (input: { name: string; systemPrompt?: string }) => Promise<{ id: string; name: string }>;
+  /** The base's system prompt, for whoever manages it (403 otherwise). Absent in the public chat. */
+  systemPrompt?: (kbId: string) => Promise<string>;
+  setSystemPrompt?: (kbId: string, systemPrompt: string) => Promise<string>;
   /** Spec 072 (doctiling-web): the change-signal stream of a base (`GET /api/realtime?kb=`), same session. */
   realtimeUrl: (kbId: string) => string;
 };
@@ -326,5 +331,10 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
       apiFetch(`${kb(kbId)}/documents/generate`, { method: 'POST', body: JSON.stringify(body), signal }),
     indexDocuments: async (kbId, documentIds) =>
       (await apiJson<{ results: IndexResult[] }>(`${kb(kbId)}/documents/index`, { method: 'POST', body: JSON.stringify({ documentIds }) })).results,
+    createKnowledgeBase: async (input) =>
+      (await apiJson<{ knowledgeBase: { id: string; name: string } }>('/api/chat/knowledge-bases', { method: 'POST', body: JSON.stringify(input) })).knowledgeBase,
+    systemPrompt: async (kbId) => (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`)).systemPrompt,
+    setSystemPrompt: async (kbId, systemPrompt) =>
+      (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`, { method: 'PATCH', body: JSON.stringify({ systemPrompt }) })).systemPrompt,
   };
 }

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeft, BookOpenText, FileText, Files, MessageCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileText, Files, MoreVertical, Trash2 } from 'lucide-react';
 import { Badge } from '@doctiling/ui/atoms/badge';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
@@ -8,6 +8,7 @@ import { ASK_PARAM } from '../components/HomeComposer';
 import { NewDocumentSheet } from '../components/NewDocumentSheet';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { IconButton } from '../components/IconButton';
+import { KbMenuSheet } from '../components/KbMenuSheet';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -76,6 +77,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const [loadError, setLoadError] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [clearOpen, setClearOpen] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [prefill, setPrefill] = React.useState<React.ComponentProps<typeof Composer>['prefill']>(null);
   const [resolvedName, setResolvedName] = React.useState<string | undefined>(kbName);
   // The base's published wiki and public chat, if any: links in the header (opened in a new tab).
@@ -323,7 +325,6 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const openDoc = React.useCallback((href: string) => navigate(href), []);
   const readOnly = access?.canWrite === false;
   const openTitle = docId && !publicMode ? documents?.find((d) => d.id === docId)?.title : undefined;
-  const openTab = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
   // Mobile: the icon opens the Documents screen. Desktop: it toggles the list in the side panel.
   const toggleDocs = () => navigate(docsOpen ? paths.conversation(kbId) : paths.documents(kbId));
 
@@ -349,26 +350,21 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           </SimpleTooltip>
         )}
         {!publicMode && (
-          <>
-            {links.wiki && (
-              <IconButton label={t('conversation.openWiki')} onClick={() => openTab(links.wiki!)} data-testid="open-wiki">
-                <BookOpenText strokeWidth={1.75} />
-              </IconButton>
-            )}
-            {links.publicChat && (
-              <IconButton label={t('conversation.openPublicChat')} onClick={() => openTab(links.publicChat!)} data-testid="open-public-chat">
-                <MessageCircle strokeWidth={1.75} />
-              </IconButton>
-            )}
-            <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined}>
-              <Files strokeWidth={1.75} />
-            </IconButton>
-          </>
+          <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined}>
+            <Files strokeWidth={1.75} />
+          </IconButton>
         )}
         <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
           <Trash2 strokeWidth={1.75} />
         </IconButton>
+        {/* The rest about the base (published links, its instructions, MCP tokens, chat settings) lives behind ⋮. */}
+        {!publicMode && (
+          <IconButton label={t('kb.menu.open')} onClick={() => setMenuOpen(true)} data-testid="kb-menu-open">
+            <MoreVertical strokeWidth={1.75} />
+          </IconButton>
+        )}
       </header>
+      {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} />}
       <OfflineBanner onRetry={() => void load()} />
       {publicMode && retentionDays > 0 && (
         <p role="note" data-testid="public-retention-notice" className="border-b border-border bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">

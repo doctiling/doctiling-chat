@@ -1,0 +1,190 @@
+import * as React from 'react';
+import { BookOpenText, ChevronRight, KeyRound, Loader2, MessageCircle, MessagesSquare, ScrollText } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
+import { Sheet } from './Sheet';
+import { useToast } from './Toast';
+import { hasKey } from '../i18n';
+import { useLanguage } from '../i18n/use-language';
+import { ApiError, type SessionAccess } from '../lib/api';
+import { useChat } from '../lib/chat-context';
+import { SYSTEM_PROMPT_MAX } from './NewKnowledgeBaseSheet';
+
+type Props = {
+  kbId: string;
+  /** What the server decided about the person on this base; null until the session loads. */
+  role: SessionAccess['role'] | undefined;
+  links: { wiki?: string; publicChat?: string };
+};
+
+/** Settings tab of the studio a link opens with `?panel=` (doctiling-web DocumentList). */
+export function studioPanelHref(studioHref: string, kbId: string, panel: 'mcp' | 'chat'): string {
+  return `${studioHref.replace(/\/+$/, '')}/${encodeURIComponent(kbId)}?panel=${panel}`;
+}
+
+type ItemProps = { icon: React.ElementType; label: string; hint?: string; onSelect: () => void; testId: string };
+
+function MenuItem({ icon: Icon, label, hint, onSelect, testId }: ItemProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onSelect}
+        data-testid={testId}
+        className="flex min-h-[52px] w-full items-center gap-3 px-1 py-2 text-left hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <Icon className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{label}</span>
+          {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * The ⋮ of a base's conversation: what the base has published, and — for whoever manages it — its agent's
+ * instructions (edited here) and its MCP tokens and chat settings (opened in the studio, where they live).
+ * Showing the manager items is a view choice; the server still refuses anyone else (403).
+ */
+export function KbMenuSheet({ open, onOpenChange, kbId, role, links }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useLanguage();
+  const { api, studioHref } = useChat();
+  const [editing, setEditing] = React.useState(false);
+  const manages = role === 'owner' || role === 'admin';
+  const openTab = (href: string) => window.open(href, '_blank', 'noopener,noreferrer');
+  const then = (fn: () => void) => () => {
+    onOpenChange(false);
+    fn();
+  };
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={onOpenChange} heading={t('kb.menu.title')}>
+        <ul className="divide-y divide-border pb-2" data-testid="kb-menu">
+          {links.wiki && <MenuItem icon={BookOpenText} label={t('kb.menu.wiki')} testId="open-wiki" onSelect={then(() => openTab(links.wiki!))} />}
+          {links.publicChat && (
+            <MenuItem icon={MessageCircle} label={t('kb.menu.publicChat')} testId="open-public-chat" onSelect={then(() => openTab(links.publicChat!))} />
+          )}
+          {manages && api.systemPrompt && (
+            <MenuItem icon={ScrollText} label={t('kb.menu.systemPrompt')} testId="menu-system-prompt" onSelect={then(() => setEditing(true))} />
+          )}
+          {manages && (
+            <>
+              <MenuItem
+                icon={KeyRound}
+                label={t('kb.menu.mcp')}
+                hint={t('kb.menu.mcpHint')}
+                testId="menu-mcp"
+                onSelect={then(() => window.location.assign(studioPanelHref(studioHref, kbId, 'mcp')))}
+              />
+              <MenuItem
+                icon={MessagesSquare}
+                label={t('kb.menu.chatSettings')}
+                hint={t('kb.menu.chatSettingsHint')}
+                testId="menu-chat-settings"
+                onSelect={then(() => window.location.assign(studioPanelHref(studioHref, kbId, 'chat')))}
+              />
+            </>
+          )}
+        </ul>
+      </Sheet>
+      <SystemPromptSheet kbId={kbId} open={editing} onOpenChange={setEditing} />
+    </>
+  );
+}
+
+function SystemPromptSheet({ kbId, open, onOpenChange }: { kbId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, language } = useLanguage();
+  const { api } = useChat();
+  const { push } = useToast();
+  const [value, setValue] = React.useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const errorFor = React.useCallback(
+    (e: unknown) => {
+      const key = `systemPrompt.errors.${e instanceof ApiError ? e.code : 'unknown'}`;
+      return hasKey(language, key) ? t(key) : t('systemPrompt.errors.unknown');
+    },
+    [language, t],
+  );
+
+  React.useEffect(() => {
+    if (!open || !api.systemPrompt) return;
+    let cancelled = false;
+    setValue(null);
+    setError(null);
+    setLoadFailed(false);
+    api.systemPrompt(kbId).then(
+      (text) => !cancelled && setValue(text),
+      (e) => {
+        if (cancelled) return;
+        setLoadFailed(true);
+        if (e instanceof ApiError && e.status === 403) setError(errorFor(e));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [open, api, kbId, errorFor]);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (value === null || !value.trim() || saving || !api.setSystemPrompt) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api.setSystemPrompt(kbId, value);
+      onOpenChange(false);
+      push({ message: t('systemPrompt.saved') });
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 401)) setError(errorFor(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} heading={t('systemPrompt.title')} description={t('systemPrompt.body')}>
+      <form onSubmit={(e) => void save(e)} className="grid gap-3 pt-2" data-testid="system-prompt-form">
+        {value === null && !loadFailed && (
+          <div role="status" aria-label={t('app.loading')} className="flex justify-center py-6">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+        )}
+        {loadFailed && !error && (
+          <p role="alert" className="text-sm text-destructive">
+            {t('systemPrompt.loadFailed')}
+          </p>
+        )}
+        {value !== null && (
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t('systemPrompt.label')}
+            <textarea
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              maxLength={SYSTEM_PROMPT_MAX}
+              rows={10}
+              className="min-h-[200px] rounded-lg border border-border bg-background px-3 py-2 text-base font-normal text-foreground outline-none focus:border-accent/60"
+              data-testid="system-prompt-input"
+            />
+          </label>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {value !== null && (
+          <Button type="submit" size="lg" disabled={!value.trim() || saving} className="w-full">
+            {saving && <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden="true" />}
+            {saving ? t('systemPrompt.saving') : t('systemPrompt.save')}
+          </Button>
+        )}
+      </form>
+    </Sheet>
+  );
+}

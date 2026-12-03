@@ -11,25 +11,29 @@ const routes = (extra: Record<string, unknown>) => [
   { match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [{ ...base, ...extra }] }) },
 ];
 
-// The header links to what the base has published — its wiki and its public chat —
+// The ⋮ of the header links to what the base has published — its wiki and its public chat —
 // each only when it exists, opened in a new tab. No "share" button any more.
-describe('Conversation header: wiki and public chat links', () => {
+describe('Conversation ⋮ menu: wiki and public chat links', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('shows both when the base has a wiki and a public chat, and opens them in a new tab', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     mockFetch(routes({ wikiId: 'pub-1', publicChatSlug: 'slug-1' }));
     renderApp(<Conversation kbId="kb-pol" kbName="Políticas" />);
-    await userEvent.click(await screen.findByRole('button', { name: "Open this base's wiki" }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Base options' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the wiki' }));
     expect(open).toHaveBeenCalledWith('/en/p/pub-1', '_blank', 'noopener,noreferrer');
-    await userEvent.click(screen.getByRole('button', { name: "Open this base's public chat" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Base options' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open the public chat' }));
     expect(open).toHaveBeenCalledWith('/en/c/slug-1', '_blank', 'noopener,noreferrer');
     expect(screen.queryByRole('button', { name: /share/i })).not.toBeInTheDocument();
   });
 
   it('shows only what exists', async () => {
-    mockFetch(routes({ wikiId: null, publicChatSlug: 'slug-1' }));
+    const { calls } = mockFetch(routes({ wikiId: null, publicChatSlug: 'slug-1' }));
     renderApp(<Conversation kbId="kb-pol" kbName="Políticas" />);
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/api/chat/knowledge-bases'))).toBe(true));
+    await userEvent.click(screen.getByTestId('kb-menu-open'));
     expect(await screen.findByTestId('open-public-chat')).toBeInTheDocument();
     expect(screen.queryByTestId('open-wiki')).not.toBeInTheDocument();
   });

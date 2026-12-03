@@ -39,10 +39,29 @@
     "create": {
       "open": "New base",
       "title": "New knowledge base",
-      "body": "Give it a name; you finish setting it up in the studio.",
+      "body": "Give it a name and, if you like, the agent's instructions. Everything else keeps the defaults.",
       "name": "Name",
       "placeholder": "E.g. HR policies",
-      "submit": "Continue in the studio"
+      "systemPrompt": "Agent instructions (optional)",
+      "systemPromptPlaceholder": "E.g. Answer in a friendly tone and always cite the document.",
+      "submit": "Create base",
+      "creating": "Creating…",
+      "errors": {
+        "limit_exceeded": "You reached your plan's knowledge base limit.",
+        "forbidden_create_kb": "Your role can't create knowledge bases.",
+        "unknown": "The base could not be created. Try again."
+      }
+    },
+    "menu": {
+      "open": "Base options",
+      "title": "Base options",
+      "wiki": "Open the wiki",
+      "publicChat": "Open the public chat",
+      "systemPrompt": "Agent instructions",
+      "mcp": "MCP tokens",
+      "mcpHint": "Opens in the studio",
+      "chatSettings": "Chat settings",
+      "chatSettingsHint": "Opens in the studio"
     }
   },
   "conversation": {
@@ -159,9 +178,7 @@
       "undoneSkipped": "Changes undone. {count} were kept because someone changed them afterwards.",
       "failed": "Could not finish. Try again.",
       "lead": "The agent changed"
-    },
-    "openWiki": "Open this base's wiki",
-    "openPublicChat": "Open this base's public chat"
+    }
   },
   "sourceSheet": {
     "title": "Source",
@@ -450,5 +467,18 @@
       }
     },
     "yourBases": "Your bases"
+  },
+  "systemPrompt": {
+    "title": "Agent instructions",
+    "body": "What this base's agent follows in every answer.",
+    "label": "Instructions",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Instructions saved.",
+    "loadFailed": "The instructions could not be loaded.",
+    "errors": {
+      "forbidden_manage": "Only whoever manages this base can change its instructions.",
+      "unknown": "They could not be saved. Try again."
+    }
   }
 }
