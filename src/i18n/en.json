@@ -179,7 +179,10 @@
       "undoneSkipped": "Changes undone. {count} were kept because someone changed them afterwards.",
       "failed": "Could not finish. Try again.",
       "lead": "The agent changed"
-    }
+    },
+    "expired": "Your previous conversation expired from lack of use and was erased. Starting a new one.",
+    "long": "This conversation is long now: a new one gives more precise answers.",
+    "startNew": "Start a new one"
   },
   "sourceSheet": {
     "title": "Source",
@@ -483,7 +486,7 @@
   },
   "mcp": {
     "title": "MCP tokens",
-    "body": "Connect an external assistant (for example Claude or Cursor) to this base. Each token reaches the whole base.",
+    "body": "Connect an external assistant to this base over MCP. Each token reaches the whole base.",
     "endpoint": "MCP server address",
     "list": "Active tokens",
     "empty": "This base has no tokens yet.",
@@ -577,6 +580,9 @@
       "unknownTool": "A tool no longer exists; reload.",
       "unknownSkill": "The skill no longer exists; reload.",
       "unknown": "Could not save. Try again."
-    }
+    },
+    "retention": "Days an unused conversation lasts",
+    "retentionHint": "After that long without activity, each person's conversation is erased (1 to {max} days).",
+    "retentionDefault": "The instance's"
   }
 }

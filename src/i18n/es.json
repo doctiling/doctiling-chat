@@ -179,7 +179,10 @@
       "undoneSkipped": "Cambios deshechos. {count} se conservaron porque alguien los cambió después.",
       "failed": "No se pudo completar. Inténtalo de nuevo.",
       "lead": "El agente cambió"
-    }
+    },
+    "expired": "Tu conversación anterior venció por falta de uso y se borró. Empezamos una nueva.",
+    "long": "Esta conversación ya es larga: una nueva da respuestas más precisas.",
+    "startNew": "Empezar una nueva"
   },
   "sourceSheet": {
     "title": "Fuente",
@@ -483,7 +486,7 @@
   },
   "mcp": {
     "title": "Tokens MCP",
-    "body": "Conecta un asistente externo (por ejemplo Claude o Cursor) a esta base. Cada token llega a toda la base.",
+    "body": "Conecta un asistente externo a esta base por MCP. Cada token llega a toda la base.",
     "endpoint": "Dirección del servidor MCP",
     "list": "Tokens activos",
     "empty": "Esta base todavía no tiene tokens.",
@@ -577,6 +580,9 @@
       "unknownTool": "Una herramienta ya no existe; recarga.",
       "unknownSkill": "La habilidad ya no existe; recarga.",
       "unknown": "No se pudo guardar. Inténtalo de nuevo."
-    }
+    },
+    "retention": "Días que dura una conversación sin uso",
+    "retentionHint": "Pasado ese tiempo sin actividad, la conversación de cada persona se borra (de 1 a {max} días).",
+    "retentionDefault": "Los de la instancia"
   }
 }

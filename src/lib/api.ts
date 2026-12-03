@@ -165,6 +165,8 @@ export type SessionView = {
   access?: SessionAccess;
   /** Absent on a server older than the extension: the chat then shows no keep/undo bar. */
   changes?: TurnChange[];
+  /** Web spec 094: this read erased a conversation idle past its days (said once). */
+  expired?: boolean;
 };
 
 export type AgentEvent = {
@@ -252,6 +254,8 @@ export type ChatConfig = {
   defaultSkillId: string | null;
   /** null = the person's own tools; a list = exactly these. */
   toolIds: string[] | null;
+  /** Web spec 094: days an idle conversation lasts in this base; null = the instance's. Absent on older servers. */
+  sessionRetentionDays?: number | null;
   input: { maxLength: number | null; rules: ChatRule[] };
   output: { rules: ChatRule[]; auditMissingCitations: boolean };
 };

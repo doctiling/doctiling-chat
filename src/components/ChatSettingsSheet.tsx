@@ -14,6 +14,8 @@ import { useChat } from '../lib/chat-context';
 export const CHAT_PROMPT_MAX = 4000;
 export const CHAT_TOOLS_MAX = 50;
 export const CHAT_RULES_MAX = 30;
+/** Web spec 094: the most days a base may keep an idle conversation. */
+export const SESSION_RETENTION_MAX = 90;
 
 type Side = 'input' | 'output';
 type Kind = ChatRuleMatch['kind'];
@@ -229,6 +231,27 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
                 data-testid="chat-settings-max-length"
               />
             </label>
+
+            {'sessionRetentionDays' in config && (
+              <label className="grid gap-1.5 text-sm font-medium">
+                {t('chatSettings.retention')}
+                <span className="text-xs font-normal text-muted-foreground">{t('chatSettings.retentionHint', { max: SESSION_RETENTION_MAX })}</span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={SESSION_RETENTION_MAX}
+                  value={config.sessionRetentionDays ?? ''}
+                  placeholder={t('chatSettings.retentionDefault')}
+                  onChange={(e) => {
+                    const n = Number.parseInt(e.target.value, 10);
+                    patch((c) => ({ ...c, sessionRetentionDays: Number.isFinite(n) && n > 0 ? Math.min(n, SESSION_RETENTION_MAX) : null }));
+                  }}
+                  className="h-11 text-base"
+                  data-testid="chat-settings-retention"
+                />
+              </label>
+            )}
 
             <label className="flex min-h-[44px] items-center gap-3 text-sm">
               <input
