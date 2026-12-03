@@ -35,6 +35,14 @@
       "manage": "You manage",
       "collaborate": "You collaborate",
       "read": "Read only"
+    },
+    "create": {
+      "open": "New base",
+      "title": "New knowledge base",
+      "body": "Give it a name; you finish setting it up in the studio.",
+      "name": "Name",
+      "placeholder": "E.g. HR policies",
+      "submit": "Continue in the studio"
     }
   },
   "conversation": {
@@ -215,7 +223,8 @@
       "loadFailed": "Your time zone could not be loaded.",
       "saveFailed": "Your time zone could not be saved. Try again.",
       "hint": "Dates and times in the chat and the studio are shown in this zone."
-    }
+    },
+    "goToStudio": "Go to the studio"
   },
   "offline": {
     "banner": "You are offline. Nothing is served from a local copy.",
@@ -233,6 +242,10 @@
       "title": "Install on your iPhone",
       "body": "Tap Share, then \"Add to Home Screen\". The chat opens full screen and keeps you signed in.",
       "dismiss": "Not now"
+    },
+    "manual": {
+      "title": "Install the chat on this device",
+      "body": "Open the browser menu and choose \"Install app\" or \"Add to Home screen\". The chat opens full screen and keeps your session."
     }
   },
   "notEnabled": {

@@ -1,10 +1,12 @@
 import * as React from 'react';
-import { BookOpen, ChevronRight, Hourglass, Layers, Loader2, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { BookOpen, ChevronRight, Hourglass, Layers, Loader2, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
 import { HomeComposer } from '../components/HomeComposer';
 import { IconButton } from '../components/IconButton';
 import { InstallButton } from '../components/InstallButton';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { IosInstallHint } from '../components/IosInstallHint';
+import { NewKnowledgeBaseSheet } from '../components/NewKnowledgeBaseSheet';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
@@ -39,6 +41,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [grouped, setGrouped] = React.useState(() => getPrefs().groupBy === 'access');
+  const [creating, setCreating] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
   const sidebar = variant === 'sidebar';
 
@@ -142,6 +145,9 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           <p className="mt-0.5 text-xs text-muted-foreground">{t('kb.subtitle')}</p>
         </div>
         <div className="flex shrink-0 items-center">
+          <IconButton label={t('kb.create.open')} onClick={() => setCreating(true)} data-testid="new-kb">
+            <Plus strokeWidth={1.75} />
+          </IconButton>
           <IconButton label={grouped ? t('kb.ungroup') : t('kb.group')} onClick={toggleGrouped} aria-pressed={grouped}>
             <Layers strokeWidth={1.75} />
           </IconButton>
@@ -155,16 +161,22 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
       </header>
       <OfflineBanner onRetry={() => void load()} />
       <div className="scroll-area">
-        {sidebar && (
-          <div className="px-4 pt-3 empty:hidden">
-            <InstallButton full />
-          </div>
-        )}
+        <div className="px-4 pt-3 empty:hidden">
+          <InstallButton full />
+        </div>
         <IosInstallHint />
+        {/* Phone: the same welcome as the desktop's right column, above the list (or the empty state);
+            drawn at once, so arriving from the studio shows the page, not a loading line. */}
+        {!sidebar && !error && <WelcomeIntro stacked />}
         {items === null && !error && (
-          <p role="status" className="px-4 py-8 text-center text-muted-foreground">
-            {t('app.loading')}
-          </p>
+          <div role="status" aria-label={t('app.loading')} className="divide-y divide-border border-t border-border" data-testid="kb-loading">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex min-h-[64px] flex-col justify-center gap-2 px-4 py-3" aria-hidden="true">
+                <div className="h-4 w-2/5 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-3/5 animate-pulse rounded bg-muted" />
+              </div>
+            ))}
+          </div>
         )}
         {error && (
           <div className="px-4 py-8 text-center">
@@ -176,13 +188,15 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
             </button>
           </div>
         )}
-        {/* Phone: the same welcome as the desktop's right column, above the list (or the empty state). */}
-        {!sidebar && items && <WelcomeIntro stacked />}
         {items && items.length === 0 && (
           <section className={`flex flex-col items-center px-8 text-center ${sidebar ? 'py-16' : 'border-t border-border py-8'}`} data-testid="kb-empty">
             <BookOpen className="h-10 w-10 text-muted-foreground" strokeWidth={1.25} aria-hidden="true" />
             <h2 className="mt-4 font-display text-lg font-semibold">{t('kb.empty.title')}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t('kb.empty.body')}</p>
+            <Button variant="outline" size="lg" className="mt-4" onClick={() => setCreating(true)}>
+              <Plus strokeWidth={1.75} aria-hidden="true" />
+              {t('kb.create.open')}
+            </Button>
           </section>
         )}
         {items && items.length > 0 && (
@@ -212,11 +226,14 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
         )}
       </div>
       {/* Phone: the home's prompt bar (search / ask) pinned under the list; the desktop has it in the right column. */}
+      {/* Mounted once the list is in: the first frame of a desktop is the phone shell, and the composer
+          consumes the launch URL (?mode=, share) when it mounts. */}
       {!sidebar && items && (
         <div className="safe-bottom border-t border-border bg-background px-3 pt-2">
           <HomeComposer items={items} />
         </div>
       )}
+      <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} />
     </Root>
   );
 }

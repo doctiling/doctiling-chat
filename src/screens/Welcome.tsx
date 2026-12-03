@@ -38,7 +38,14 @@ export function WelcomeIntro({ stacked = false }: { stacked?: boolean }) {
       data-testid="welcome-intro"
       className={stacked ? 'px-4 pb-6 pt-6' : 'mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 py-[4vh] xl:grid-cols-2 xl:gap-14'}
     >
-      <WelcomeHero eyebrow={t('home.eyebrow')} heading={t('home.title')} lede={t('home.lede')} />
+      {stacked ? (
+        // Phone: the lede in a smaller size, the list and the prompt bar matter more on a small screen.
+        <WelcomeHero eyebrow={t('home.eyebrow')} heading={t('home.title')}>
+          <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-muted-foreground">{t('home.lede')}</p>
+        </WelcomeHero>
+      ) : (
+        <WelcomeHero eyebrow={t('home.eyebrow')} heading={t('home.title')} lede={t('home.lede')} />
+      )}
       {!stacked && <WelcomeShowcase className="hidden xl:block" slides={slides} step={step} onStep={setStep} onPause={setPaused} />}
     </div>
   );

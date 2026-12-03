@@ -5,6 +5,7 @@ import { DocTypeIcon } from './DocTypeIcon';
 import { useLanguage } from '../i18n/use-language';
 import type { DocumentListItem, KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { useIsDesktop } from '../lib/media';
 import { filterDocuments, loadDocuments, useDocumentsCache } from '../lib/documents';
 import { navigate } from '../lib/router';
 import { getPrefs, setPrefs } from '../lib/storage';
@@ -72,6 +73,8 @@ function useAllDocuments(items: KnowledgeBaseItem[], enabled: boolean) {
 export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] | null; className?: string }) {
   const { t } = useLanguage();
   const { paths } = useChat();
+  // The hint speaks of a keyboard (Enter, ⌘K): a phone has neither, so it stays on the desktop.
+  const desktop = useIsDesktop();
   // What the launch brought: a shortcut (`?mode=ask|search`) or the share sheet
   // (`/share?title=&text=&url=`, manifest `share_target`) — read once, then dropped from the URL.
   const [launch] = React.useState(readLaunch);
@@ -210,11 +213,12 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
           </label>
         ) : null
       }
-      submitLabel={t(`home.${mode}.run`)}
+      // On a phone the label would push the button under the tabs: icon only there, still named.
+      submitLabel={<span className="max-sm:sr-only">{t(`home.${mode}.run`)}</span>}
       submitIcon={mode === 'search' ? CornerDownLeft : ArrowUp}
       canSubmit={canSubmit}
       onSubmit={submit}
-      hint={t(`home.${mode}.hint`)}
+      hint={desktop ? t(`home.${mode}.hint`) : undefined}
     />
   );
 }

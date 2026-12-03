@@ -3,14 +3,22 @@
    --card, --primary, --muted-foreground…) and the Tailwind utilities come from
    the host (doctiling-web globals.css + @doctiling/ui tailwind preset). */
 
-/* Fixed shell: header + scrolling list + composer pinned to the keyboard (FR-022). */
+/* Fixed shell: header + scrolling list + composer pinned to the keyboard (FR-022).
+   Fixed, not in flow: the host's wrapper (min-h-screen = 100vh, taller than the visible
+   area on a phone) and iOS scrolling the page under the keyboard must never carry the
+   header away. It follows the visual viewport (--app-top / --app-height, ChatApp). */
 .app-shell {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
   height: 100dvh;
   height: var(--app-height, 100dvh);
   max-width: 48rem;
   margin: 0 auto;
+  background: hsl(var(--background));
   /* The installed app owns the whole screen: respect the notch. */
   padding-top: env(safe-area-inset-top);
   overscroll-behavior-y: none;
@@ -26,6 +34,8 @@
   overscroll-behavior-y: none;
 }
 .desktop-shell .app-shell {
+  position: relative;
+  top: auto;
   height: 100%;
   max-width: none;
   /* Auto side margins stop a flex child from stretching: the column would

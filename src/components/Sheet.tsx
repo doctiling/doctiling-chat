@@ -46,7 +46,7 @@ export function Sheet({ open, onOpenChange, heading: title, description, childre
             </div>
             {!modal && (
               <SheetClose asChild>
-                <IconButton label={t('app.close')}>
+                <IconButton label={t('app.close')} tooltip={false}>
                   <X strokeWidth={1.75} />
                 </IconButton>
               </SheetClose>
