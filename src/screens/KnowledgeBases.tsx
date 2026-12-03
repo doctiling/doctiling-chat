@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { BookOpen, ChevronRight, Hourglass, Layers, Loader2, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
+import { BrandMark } from '../components/BrandMark';
 import { HomeComposer } from '../components/HomeComposer';
 import { IconButton } from '../components/IconButton';
 import { InstallButton } from '../components/InstallButton';
@@ -140,9 +141,12 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
   return (
     <Root className={sidebar ? 'flex h-full min-h-0 flex-col' : 'app-shell'} aria-label={sidebar ? t('kb.title') : undefined}>
       <header className="flex items-start justify-between gap-2 border-b border-border px-4 py-2">
-        <div className="min-w-0 flex-1 py-1.5">
-          <h1 className="text-balance break-words font-display text-xl font-semibold leading-tight">{t('kb.title')}</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t('kb.subtitle')}</p>
+        <div className="flex min-w-0 flex-1 items-start gap-2.5 py-1.5">
+          <BrandMark className="mt-0.5 h-8 w-8 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-balance break-words font-display text-xl font-semibold leading-tight">{t('kb.title')}</h1>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t('kb.subtitle')}</p>
+          </div>
         </div>
         <div className="flex shrink-0 items-center">
           <IconButton label={t('kb.create.open')} onClick={() => setCreating(true)} data-testid="new-kb">
@@ -233,7 +237,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           <HomeComposer items={items} />
         </div>
       )}
-      <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} />
+      <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} onCreated={() => void load()} />
     </Root>
   );
 }
