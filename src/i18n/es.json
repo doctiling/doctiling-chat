@@ -35,6 +35,14 @@
       "manage": "Gestionas",
       "collaborate": "Colaboras",
       "read": "Solo lectura"
+    },
+    "create": {
+      "open": "Nueva base",
+      "title": "Nueva base de conocimiento",
+      "body": "Ponle un nombre; la terminas de configurar en el estudio.",
+      "name": "Nombre",
+      "placeholder": "Ej.: Políticas de RR. HH.",
+      "submit": "Continuar en el estudio"
     }
   },
   "conversation": {
@@ -215,7 +223,8 @@
       "loadFailed": "No se pudo cargar tu zona horaria.",
       "saveFailed": "No se pudo guardar tu zona horaria. Inténtalo de nuevo.",
       "hint": "Las fechas y horas del chat y del estudio se muestran en esta zona."
-    }
+    },
+    "goToStudio": "Ir al estudio"
   },
   "offline": {
     "banner": "Sin conexión. No se muestra nada desde una copia local.",
@@ -233,6 +242,10 @@
       "title": "Instala en tu iPhone",
       "body": "Toca Compartir y luego \"Añadir a pantalla de inicio\". El chat se abre a pantalla completa y conserva tu sesión.",
       "dismiss": "Ahora no"
+    },
+    "manual": {
+      "title": "Instala el chat en este dispositivo",
+      "body": "Abre el menú del navegador y elige \"Instalar app\" o \"Añadir a pantalla de inicio\". El chat se abre a pantalla completa y conserva tu sesión."
     }
   },
   "notEnabled": {

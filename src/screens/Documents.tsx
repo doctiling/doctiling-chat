@@ -132,7 +132,7 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
             {items && <p className="mt-0.5 text-sm text-muted-foreground">{items.length === 1 ? t('kb.documentsOne') : t('kb.documents', { count: items.length })}</p>}
           </div>
           {onClose && (
-            <IconButton label={t('app.close')} onClick={onClose}>
+            <IconButton label={t('app.close')} tooltip={false} onClick={onClose}>
               <X strokeWidth={1.75} />
             </IconButton>
           )}

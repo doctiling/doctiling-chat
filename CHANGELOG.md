@@ -2,6 +2,18 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.18.0 — el chat en el teléfono: cabecera fija, nueva base, ir al estudio e instalar
+
+- **La cabecera ya no se va** al desplazar ni al abrir el teclado: la pantalla del chat queda fija y sigue lo visible.
+- **Nueva base** en la lista (y en la lista vacía): pide el nombre y abre el diálogo de crear del estudio con él
+  escrito (`/kb?new=`). Crear y su permiso siguen siendo del estudio.
+- **Ajustes**: botón **Ir al estudio** junto a «Cerrar sesión»; si el navegador no ofrece instalar (iOS, o Chrome tras
+  un rechazo), explica cómo instalar desde el menú. El botón **Instalar** aparece también en la lista del teléfono.
+- **Barra Buscar / Preguntar** en el teléfono: el botón queda sólo con el ícono (no salta de línea) y la ayuda de
+  teclado (Enter, ⌘K) se muestra sólo en escritorio. El texto de bienvenida es más pequeño.
+- Los botones **Cerrar** (✕) ya no muestran tooltip al abrir un panel.
+- Al llegar al chat se ve la bienvenida de inmediato, con la lista en esqueleto, en vez de «Cargando…».
+
 ## 0.17.0 — compartir hacia el chat, accesos directos y contador en el ícono
 
 - **Compartir → Doctiling Chat** desde otra app (Android y Chrome de escritorio con la app instalada): un texto o un

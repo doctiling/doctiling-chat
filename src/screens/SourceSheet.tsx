@@ -182,7 +182,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
             >
               {expanded ? <Minimize2 strokeWidth={1.75} /> : <Maximize2 strokeWidth={1.75} />}
             </IconButton>
-            <IconButton label={t('app.close')} onClick={onClose}>
+            <IconButton label={t('app.close')} tooltip={false} onClick={onClose}>
               <X strokeWidth={1.75} />
             </IconButton>
           </div>

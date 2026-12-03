@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { ArrowLeft, ExternalLink, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, LayoutDashboard, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { IconButton } from '../components/IconButton';
 import { InstallButton } from '../components/InstallButton';
+import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
 import { LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type MeView, type TimezoneView } from '../lib/api';
@@ -178,6 +179,32 @@ function VoiceSection() {
   );
 }
 
+// The browser's own install prompt when it offered one; otherwise how to install by hand
+// (iOS never offers it, and Chrome stops offering it for a while after a dismissal).
+function InstallSection() {
+  const { t } = useLanguage();
+  const prompt = useInstallPrompt();
+  const [standalone, setStandalone] = React.useState(true);
+  React.useEffect(() => setStandalone(isStandalone()), []);
+  if (standalone) return null;
+  if (prompt) {
+    return (
+      <div className="mt-4">
+        <InstallButton full />
+      </div>
+    );
+  }
+  return (
+    <section className="mt-4 flex gap-3 rounded-xl border border-border bg-card p-4 text-sm text-card-foreground" data-testid="install-manual">
+      <Download className="mt-0.5 h-5 w-5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+      <div>
+        <h2 className="font-medium">{t('pwa.manual.title')}</h2>
+        <p className="mt-1 text-muted-foreground">{isIos() ? t('pwa.ios.body') : t('pwa.manual.body')}</p>
+      </div>
+    </section>
+  );
+}
+
 export function Settings() {
   const { t, language } = useLanguage();
   const { api, paths, basePath, signOutHref, studioHref, version } = useChat();
@@ -268,11 +295,15 @@ export function Settings() {
           <span data-testid="version">{version}</span>
         </section>
 
-        <div className="mt-4">
-          <InstallButton full />
-        </div>
+        <InstallSection />
 
-        <div className="mt-6">
+        <div className="mt-6 grid gap-3">
+          <Button asChild variant="outline" size="lg" className="w-full">
+            <a href={studioHref} onClick={() => setPrefs({ entry: 'studio' })} data-testid="go-to-studio">
+              <LayoutDashboard strokeWidth={1.75} aria-hidden="true" />
+              {t('settings.goToStudio')}
+            </a>
+          </Button>
           <SimpleTooltip label={t('settings.signOutHint')}>
             <Button asChild variant="destructive" size="lg" className="w-full">
               <a href={signOutHref} data-testid="sign-out">

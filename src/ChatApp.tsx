@@ -62,6 +62,8 @@ function useVisualViewportHeight() {
     if (!vv) return;
     const apply = () => {
       document.documentElement.style.setProperty('--app-height', `${Math.round(vv.height)}px`);
+      // iOS scrolls the layout viewport under the keyboard: the fixed shell moves with what is visible.
+      document.documentElement.style.setProperty('--app-top', `${Math.round(vv.offsetTop)}px`);
     };
     apply();
     vv.addEventListener('resize', apply);

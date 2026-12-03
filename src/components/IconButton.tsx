@@ -10,6 +10,11 @@ type Props = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 
   children: React.ReactNode;
   variant?: 'ghost' | 'primary' | 'destructive';
   tooltipSide?: 'top' | 'bottom';
+  /**
+   * false for controls whose icon says it all (close ✕): a sheet focuses its close button on open,
+   * so a tooltip there pops up every time. The label stays the accessible name.
+   */
+  tooltip?: boolean;
 };
 
 const VARIANT = {
@@ -25,11 +30,10 @@ const EXTRA = {
 };
 
 export const IconButton = React.forwardRef<HTMLButtonElement, Props>(function IconButton(
-  { label, children, variant = 'ghost', tooltipSide = 'bottom', className = '', type = 'button', ...rest },
+  { label, children, variant = 'ghost', tooltipSide = 'bottom', tooltip = true, className = '', type = 'button', ...rest },
   ref,
 ) {
-  return (
-    <SimpleTooltip label={label} side={tooltipSide}>
+  const button = (
       <Button
         ref={ref}
         type={type}
@@ -41,6 +45,12 @@ export const IconButton = React.forwardRef<HTMLButtonElement, Props>(function Ic
       >
         {children}
       </Button>
+  );
+  return tooltip ? (
+    <SimpleTooltip label={label} side={tooltipSide}>
+      {button}
     </SimpleTooltip>
+  ) : (
+    button
   );
 });
