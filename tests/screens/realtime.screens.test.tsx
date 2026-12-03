@@ -58,7 +58,10 @@ describe('live documents list', () => {
     ]);
     renderApp(<Conversation kbId="kb-1" />);
     const user = userEvent.setup();
-    await user.type(await screen.findByRole('textbox'), 'create meeting notes');
+    // The composer stays disabled until the session loads: typing earlier is lost (flaky on CI).
+    const box = await screen.findByRole('textbox');
+    await waitFor(() => expect(box).toBeEnabled());
+    await user.type(box, 'create meeting notes');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(listCalls).toBe(2));
   });
