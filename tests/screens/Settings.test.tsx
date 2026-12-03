@@ -7,7 +7,7 @@ import { HOST, json, mockFetch, on, renderApp } from '../helpers/render';
 const me = { email: 'ana@tenant.test', name: 'Ana', role: 'guest', tenant: { host: 'studio.tenant.test', name: 'Tenant Co' } };
 
 // T068 — account from /me (no token limits), language = link to the other locale's basePath, version,
-// sign out = plain link to the studio's signOutHref (one session). [TS-399, TS-434]
+// sign out = a form POST to the studio's signOutHref (one session, signed out on the server). [TS-399, TS-434]
 describe('Settings (T068)', () => {
   it('shows the account, organisation, role and version', async () => {
     mockFetch([{ match: on('GET', '/api/chat/me'), respond: () => json(me) }]);
@@ -48,13 +48,15 @@ describe('Settings (T068)', () => {
     expect(localeHref('/chat', '/chat/settings', 'en')).toBeNull();
   });
 
-  it('Sign out is a link to the studio signOutHref with a tooltip, no API call (TS-399, TS-434)', async () => {
+  it('Sign out posts a form to the studio signOutHref, with a tooltip and no API call (TS-399, TS-434)', async () => {
     const { calls } = mockFetch([{ match: on('GET', '/api/chat/me'), respond: () => json(me) }]);
     renderApp(<Settings />, { language: 'es' });
     await screen.findByText('Ana · ana@tenant.test');
     const link = screen.getByTestId('sign-out');
-    expect(link.tagName).toBe('A');
-    expect(link).toHaveAttribute('href', HOST.signOutHref);
+    expect(link).toHaveAttribute('type', 'submit');
+    const form = screen.getByTestId('sign-out-form');
+    expect(form).toHaveAttribute('method', 'post');
+    expect(form).toHaveAttribute('action', HOST.signOutHref);
     expect(link).toHaveTextContent('Cerrar sesión');
     act(() => link.focus());
     expect(await screen.findByRole('tooltip')).toHaveTextContent(/sesión del estudio/i);
