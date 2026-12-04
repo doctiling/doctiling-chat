@@ -527,9 +527,9 @@
     "promptHint": "Se suman a las instrucciones del agente, solo en el chat.",
     "defaultSkill": "Habilidad por defecto",
     "noSkill": "Ninguna",
-    "limitTools": "Limitar herramientas",
-    "toolsAll": "Usa las herramientas de cada persona.",
-    "toolsCount": "{selected} de {max} elegidas",
+    "limitTools": "Elegir herramientas",
+    "toolsAll": "Apagado: cada persona recibe solo las herramientas personalizadas que creó.",
+    "toolsCount": "Encendido: todos reciben exactamente las elegidas ({selected} de {max}).",
     "maxLength": "Largo máximo de un mensaje (caracteres)",
     "noLimit": "Sin límite",
     "citations": "Registrar respuestas sin citas",
@@ -583,7 +583,14 @@
     },
     "retention": "Días que dura una conversación sin uso",
     "retentionHint": "Pasado ese tiempo sin actividad, la conversación de cada persona se borra (de 1 a {max} días).",
-    "retentionDefault": "Los de la instancia"
+    "retentionDefault": "Los de la instancia",
+    "tools": {
+      "title": "Herramientas personalizadas del chat",
+      "help": "El agente elige entre ellas por su descripción. Las herramientas del sistema no cambian.",
+      "none": "Aún no hay herramientas personalizadas. Se crean en el estudio, en Herramientas.",
+      "noneOn": "Ninguna herramienta personalizada está encendida en esta base ({count} apagadas). Se encienden en el estudio, en la pestaña Herramientas de la base.",
+      "offCount": "{count} apagadas en esta base (se encienden en la pestaña Herramientas del estudio)."
+    }
   },
   "share": {
     "open": "Compartir",

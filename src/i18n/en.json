@@ -527,9 +527,9 @@
     "promptHint": "Added to the agent's instructions, in the chat only.",
     "defaultSkill": "Default skill",
     "noSkill": "None",
-    "limitTools": "Limit tools",
-    "toolsAll": "Uses each person's own tools.",
-    "toolsCount": "{selected} of {max} chosen",
+    "limitTools": "Choose tools",
+    "toolsAll": "Off: each person gets only the custom tools they created.",
+    "toolsCount": "On: everyone gets exactly the chosen ones ({selected} of {max}).",
     "maxLength": "Longest message (characters)",
     "noLimit": "No limit",
     "citations": "Log answers without citations",
@@ -583,7 +583,14 @@
     },
     "retention": "Days an unused conversation lasts",
     "retentionHint": "After that long without activity, each person's conversation is erased (1 to {max} days).",
-    "retentionDefault": "The instance's"
+    "retentionDefault": "The instance's",
+    "tools": {
+      "title": "Chat's custom tools",
+      "help": "The agent picks among them by their description. System tools do not change.",
+      "none": "No custom tools yet. They are created in the studio, under Tools.",
+      "noneOn": "No custom tool is on in this base ({count} off). They are switched on in the studio, in the base's Tools tab.",
+      "offCount": "{count} off in this base (switched on in the studio's Tools tab)."
+    }
   },
   "share": {
     "open": "Share",
