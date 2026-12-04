@@ -54,11 +54,16 @@ describe('mobile polish', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Llegaste al límite de bases de tu plan.');
   });
 
-  it('the base list shows the product mark next to its title', async () => {
+  it('the base list header is only the product mark; it leads to the chat home, never the studio', async () => {
     mockFetch([{ match: on('GET', '/api/chat/knowledge-bases'), respond: () => json({ items: [kb] }) }]);
     renderApp(<KnowledgeBases />, { language: 'es' });
     await screen.findByRole('button', { name: /Políticas/ });
-    expect(screen.getByTestId('brand-mark')).toBeInTheDocument();
+    const home = screen.getByRole('link', { name: 'Inicio del chat' });
+    expect(home).toContainElement(screen.getByTestId('brand-mark'));
+    expect(home.getAttribute('href')).toMatch(/\/kb$/);
+    expect(screen.queryByText('Solo lo que te han compartido.')).not.toBeInTheDocument();
+    fireEvent.click(home);
+    expect(window.location.pathname).toMatch(/\/kb$/);
   });
 
   it('on a phone the prompt bar hint (keyboard shortcuts) is not shown', async () => {

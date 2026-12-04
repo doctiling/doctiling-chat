@@ -15,7 +15,9 @@ describe('Settings (T068)', () => {
     expect(await screen.findByText('Ana · ana@tenant.test')).toBeInTheDocument();
     expect(screen.getByText(/Tenant Co \(studio.tenant.test\) · Guest/)).toBeInTheDocument();
     expect(screen.getByTestId('version')).toHaveTextContent(HOST.version);
-    expect(screen.getByRole('link', { name: /open the studio/i })).toHaveAttribute('href', HOST.studioHref);
+    // The chat is its own system: "Go to the studio" is the only way out of it (owner 2026-12-03).
+    expect(screen.getAllByRole('link', { name: /studio/i })).toHaveLength(1);
+    expect(screen.getByTestId('go-to-studio')).toHaveAttribute('href', HOST.studioHref);
   });
 
   it('going to the studio is remembered as the choice, so the phone stops sending the person back to the chat', async () => {
@@ -23,7 +25,7 @@ describe('Settings (T068)', () => {
     mockFetch([{ match: on('GET', '/api/chat/me'), respond: () => json(me) }]);
     renderApp(<Settings />);
     await screen.findByText('Ana · ana@tenant.test');
-    const link = screen.getByRole('link', { name: /open the studio/i });
+    const link = screen.getByTestId('go-to-studio');
     link.addEventListener('click', (e) => e.preventDefault()); // jsdom cannot navigate
     fireEvent.click(link);
     expect(JSON.parse(window.localStorage.getItem('doctiling-chat:prefs') ?? '{}').entry).toBe('studio');

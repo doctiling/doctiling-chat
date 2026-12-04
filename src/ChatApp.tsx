@@ -19,6 +19,7 @@ import { applyTheme, watchSystemTheme } from './lib/theme';
 import { Conversation } from './screens/Conversation';
 import { Documents } from './screens/Documents';
 import { KnowledgeBases } from './screens/KnowledgeBases';
+import { Published } from './screens/Published';
 import { NotEnabled } from './screens/NotEnabled';
 import { Offline } from './screens/Offline';
 import { Settings } from './screens/Settings';
@@ -80,7 +81,7 @@ function useVisualViewportHeight() {
 // conversation, settings or the "pick a base" empty state. Routes and basePath
 // are the same as on a phone; only the shell differs.
 function DesktopShell({ route }: { route: Route }) {
-  const kbId = route.name === 'conversation' || route.name === 'documents' ? route.kbId : undefined;
+  const kbId = route.name === 'conversation' || route.name === 'documents' || route.name === 'published' ? route.kbId : undefined;
   return (
     <div className="desktop-shell" data-testid="desktop-shell">
       <div className="flex w-80 shrink-0 flex-col border-r border-border">
@@ -89,6 +90,7 @@ function DesktopShell({ route }: { route: Route }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {route.name === 'conversation' && <Conversation key={route.kbId} kbId={route.kbId} docId={route.docId} />}
         {route.name === 'documents' && <Conversation key={route.kbId} kbId={route.kbId} docsOpen />}
+        {route.name === 'published' && <Published key={`${route.kbId}-${route.kind}`} kbId={route.kbId} kind={route.kind} />}
         {route.name === 'settings' && <Settings />}
         {route.name === 'kbs' && <Welcome />}
       </div>
@@ -107,6 +109,8 @@ function Router({ basePath }: { basePath: string }) {
       return <Conversation key={route.kbId} kbId={route.kbId} docId={route.docId} />;
     case 'documents':
       return <Documents kbId={route.kbId} />;
+    case 'published':
+      return <Published key={`${route.kbId}-${route.kind}`} kbId={route.kbId} kind={route.kind} />;
     case 'settings':
       return <Settings />;
     case 'offline':

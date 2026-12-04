@@ -165,6 +165,8 @@ export type SessionView = {
   access?: SessionAccess;
   /** Absent on a server older than the extension: the chat then shows no keep/undo bar. */
   changes?: TurnChange[];
+  /** Web spec 094: this read erased a conversation idle past its days (said once). */
+  expired?: boolean;
 };
 
 export type AgentEvent = {
@@ -227,6 +229,53 @@ export type AgentBody =
  */
 export type TimezoneView = { timezone: string | null; instanceTimezone: string; effective: string };
 
+export type ChatSelectableTool = {
+  id: string;
+  kind: string;
+  name: string;
+  displayName: string;
+  description: string;
+  enabled: boolean;
+  access: 'external' | 'read';
+  disabledInBase: boolean;
+};
+
+/** A guardrail rule of a base's chat (doctiling-web nb/90); the server validates it on save. */
+export type ChatRuleMatch =
+  | { kind: 'regex'; pattern: string }
+  | { kind: 'terms'; terms: string[] }
+  | { kind: 'pii'; types: Array<'email' | 'phone' | 'card' | 'national_id'> }
+  | { kind: 'injection' };
+export type ChatRule = { id: string; match: ChatRuleMatch; action: string; message?: string };
+
+export type ChatConfig = {
+  version: 1;
+  systemPrompt: string | null;
+  defaultSkillId: string | null;
+  /** null = the person's own tools; a list = exactly these. */
+  toolIds: string[] | null;
+  /** Web spec 094: days an idle conversation lasts in this base; null = the instance's. Absent on older servers. */
+  sessionRetentionDays?: number | null;
+  input: { maxLength: number | null; rules: ChatRule[] };
+  output: { rules: ChatRule[]; auditMissingCitations: boolean };
+};
+
+export type ChatSettingsView = { config: ChatConfig; tools: ChatSelectableTool[]; skills: ChatSelectableTool[] };
+
+export type McpTokenItem = {
+  id: string;
+  name: string;
+  tokenPreview: string;
+  scopes: string[];
+  documentCount: number;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+export type McpTokensView = { tokens: McpTokenItem[]; endpoint: string };
+export type McpTokenCreated = { token: { id: string; name: string; scopes: string[] }; secret: string; endpoint: string };
+
 export type ChatApi = {
   fetch: (path: string, init?: RequestInit) => Promise<Response>;
   me: () => Promise<MeView>;
@@ -253,6 +302,13 @@ export type ChatApi = {
   /** The base's system prompt, for whoever manages it (403 otherwise). Absent in the public chat. */
   systemPrompt?: (kbId: string) => Promise<string>;
   setSystemPrompt?: (kbId: string, systemPrompt: string) => Promise<string>;
+  /** The base's MCP tokens (owner only, 403 otherwise; web FR-011 amendment 2026-12-03 b). Absent in the public chat. */
+  mcpTokens?: (kbId: string) => Promise<McpTokensView>;
+  createMcpToken?: (kbId: string, input: { name: string; allowWrite: boolean }) => Promise<McpTokenCreated>;
+  revokeMcpToken?: (kbId: string, tokenId: string) => Promise<void>;
+  /** The base's chat settings (whoever manages it). A rejected save is an ApiError whose code is the reason. */
+  chatSettings?: (kbId: string) => Promise<ChatSettingsView>;
+  setChatSettings?: (kbId: string, config: ChatConfig | null) => Promise<void>;
   /** Spec 072 (doctiling-web): the change-signal stream of a base (`GET /api/realtime?kb=`), same session. */
   realtimeUrl: (kbId: string) => string;
 };
@@ -336,5 +392,14 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     systemPrompt: async (kbId) => (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`)).systemPrompt,
     setSystemPrompt: async (kbId, systemPrompt) =>
       (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`, { method: 'PATCH', body: JSON.stringify({ systemPrompt }) })).systemPrompt,
+    mcpTokens: (kbId) => apiJson<McpTokensView>(`${kb(kbId)}/mcp-tokens`),
+    createMcpToken: (kbId, input) => apiJson<McpTokenCreated>(`${kb(kbId)}/mcp-tokens`, { method: 'POST', body: JSON.stringify(input) }),
+    revokeMcpToken: async (kbId, tokenId) => {
+      await apiJson<void>(`${kb(kbId)}/mcp-tokens/${encodeURIComponent(tokenId)}`, { method: 'DELETE' });
+    },
+    chatSettings: (kbId) => apiJson<ChatSettingsView>(`${kb(kbId)}/chat-settings`),
+    setChatSettings: async (kbId, config) => {
+      await apiJson<{ ok: true }>(`${kb(kbId)}/chat-settings`, { method: 'PUT', body: JSON.stringify({ config }) });
+    },
   };
 }

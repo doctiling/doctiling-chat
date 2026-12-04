@@ -193,7 +193,7 @@ describe('NewDocumentSheet', () => {
     [/^Blank/, 'text'],
     [/^Table/, 'database'],
     [/^Graph/, 'graph'],
-  ])('[TS-624] %s creates the empty document and offers the studio or the agent', async (name, type) => {
+  ])('[TS-624] %s creates the empty document and offers to open it here or ask the agent', async (name, type) => {
     const { calls } = mockFetch([created()]);
     const onAskAgent = vi.fn();
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate onAskAgent={onAskAgent} />);
@@ -202,10 +202,22 @@ describe('NewDocumentSheet', () => {
     await user.click(screen.getByRole('button', { name: 'Create' }));
     const done = await screen.findByTestId('document-created');
     expect(bodies(calls, /\/documents$/)).toEqual([{ type, title: 'Mapa' }]);
-    expect(within(done).getByRole('link', { name: 'Open in the studio' })).toHaveAttribute('href', '/es/kb/kb-1/d1');
+    // Opened inside the chat, never in the studio (owner 2026-12-03).
+    expect(within(done).getByRole('button', { name: 'Open the document' })).toBeInTheDocument();
+    expect(within(done).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByTestId('index-prompt')).not.toBeInTheDocument();
     await user.click(within(done).getByRole('button', { name: 'Ask the agent to fill it' }));
     expect(onAskAgent).toHaveBeenCalledWith(item('d1', 'Mapa', type));
+  });
+
+  it('opening the created document stays in the chat', async () => {
+    mockFetch([created()]);
+    renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
+    const user = await openMethod(/^Blank/);
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Mapa');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(within(await screen.findByTestId('document-created')).getByRole('button', { name: 'Open the document' }));
+    expect(window.location.pathname).toMatch(/\/kb\/kb-1\/doc\/d1$/);
   });
 
   it('a creation refused by the server shows its reason', async () => {

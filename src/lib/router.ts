@@ -3,10 +3,14 @@
 // basePath with the same page; this router decides what the page shows.
 import * as React from 'react';
 
+export type PublishedKind = 'wiki' | 'chat';
+
 export type Route =
   | { name: 'kbs' }
   | { name: 'conversation'; kbId: string; docId?: string }
   | { name: 'documents'; kbId: string }
+  /** What the base publishes (its wiki, its public chat), shown inside the chat, never in another window. */
+  | { name: 'published'; kbId: string; kind: PublishedKind }
   | { name: 'settings' }
   | { name: 'offline' };
 
@@ -29,6 +33,8 @@ export function parseRoute(pathname: string, basePath = ''): Route {
     if (!parts[1]) return { name: 'kbs' };
     if (parts[2] === 'doc' && parts[3]) return { name: 'conversation', kbId: parts[1], docId: parts[3] };
     if (parts[2] === 'docs') return { name: 'documents', kbId: parts[1] };
+    if (parts[2] === 'wiki') return { name: 'published', kbId: parts[1], kind: 'wiki' };
+    if (parts[2] === 'public-chat') return { name: 'published', kbId: parts[1], kind: 'chat' };
     return { name: 'conversation', kbId: parts[1] };
   }
   if (parts[0] === 'settings') return { name: 'settings' };
@@ -41,6 +47,7 @@ export type Paths = {
   conversation: (kbId: string) => string;
   document: (kbId: string, docId: string) => string;
   documents: (kbId: string) => string;
+  published: (kbId: string, kind: PublishedKind) => string;
   settings: () => string;
   offline: () => string;
 };
@@ -52,6 +59,7 @@ export function makePaths(basePath: string): Paths {
     conversation: (kbId: string) => `${base}/kb/${encodeURIComponent(kbId)}`,
     document: (kbId: string, docId: string) => `${base}/kb/${encodeURIComponent(kbId)}/doc/${encodeURIComponent(docId)}`,
     documents: (kbId: string) => `${base}/kb/${encodeURIComponent(kbId)}/docs`,
+    published: (kbId: string, kind: PublishedKind) => `${base}/kb/${encodeURIComponent(kbId)}/${kind === 'wiki' ? 'wiki' : 'public-chat'}`,
     settings: () => `${base}/settings`,
     offline: () => `${base}/offline`,
   };

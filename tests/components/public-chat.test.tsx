@@ -24,7 +24,8 @@ describe('public chat mode', () => {
     expect(await screen.findByTestId('read-only-badge')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /volver|back/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /documentos/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /compartir/i })).not.toBeInTheDocument();
+    // Owner 2026-12-03: the public chat shares itself, like the published wiki (it used to have no share button).
+    expect(screen.getByTestId('public-share')).toBeInTheDocument();
     expect(screen.getByText(/solo en este navegador/i)).toBeInTheDocument();
     // Never the session-bound studio API.
     expect(calls.every((c) => !c.url.includes('/api/chat/'))).toBe(true);

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeft, FileText, Files, MoreVertical, Trash2 } from 'lucide-react';
+import { ArrowLeft, FileText, Files, MoreVertical, Share2, Trash2 } from 'lucide-react';
 import { Badge } from '@doctiling/ui/atoms/badge';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
@@ -9,6 +9,7 @@ import { NewDocumentSheet } from '../components/NewDocumentSheet';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { IconButton } from '../components/IconButton';
 import { KbMenuSheet } from '../components/KbMenuSheet';
+import { ShareSheet } from '../components/ShareSheet';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -52,6 +53,9 @@ const uid = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}
 
 // Same state machine as web's useKbAgent, without Next: one run at a time per
 // screen (ref guard), AbortController to stop, no automatic reconnection.
+/** Web spec 094 FR-008: from this many messages of the person, suggest a fresh conversation. */
+export const LONG_CONVERSATION = 40;
+
 export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionDays = 0 }: Props) {
   const { t, language } = useLanguage();
   const { api, paths, publicMode, locale } = useChat();
@@ -77,6 +81,10 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const [loadError, setLoadError] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [clearOpen, setClearOpen] = React.useState(false);
+  const [sharing, setSharing] = React.useState(false);
+  // Web spec 094: the server erased a conversation idle past its days; said until the next message.
+  const [expired, setExpired] = React.useState(false);
+  const userMessages = turns.filter((x) => x.role === 'user').length;
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [prefill, setPrefill] = React.useState<React.ComponentProps<typeof Composer>['prefill']>(null);
   const [resolvedName, setResolvedName] = React.useState<string | undefined>(kbName);
@@ -135,6 +143,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       setRunning(s.isRunning);
       setAccess(s.access ?? null);
       setChanges(new Map((s.changes ?? []).map((c) => [c.turnId, c])));
+      if (s.expired) setExpired(true);
       setLoadError(false);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'network') reportNetworkFailure();
@@ -176,6 +185,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           .map((d) => ({ id: d.id, title: d.title }));
         if (references.length) referencesByQuery.current.set(body.query, references);
         setTurns((ts) => [...ts, { id: userTurnId, role: 'user', content: body.query, references: references.length ? references : undefined }]);
+        setExpired(false);
       } else {
         setPending(null);
       }
@@ -304,6 +314,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       try {
         const result = await api.turnChanges(kbId, change.turnId, action);
         if (action === 'undo') {
+          // An undo can bring a deleted document back or remove a created one: the list and counts follow too.
+          emitLocal(api, { kind: 'kb.documents', kbId });
           for (const d of change.documents) emitLocal(api, { kind: 'doc.changed', kbId, docId: d.id });
           push({
             message:
@@ -354,6 +366,12 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             <Files strokeWidth={1.75} />
           </IconButton>
         )}
+        {/* Owner 2026-12-03: the public chat shares itself, like the published wiki. */}
+        {publicMode && (
+          <IconButton label={t('share.open')} onClick={() => setSharing(true)} data-testid="public-share">
+            <Share2 strokeWidth={1.75} />
+          </IconButton>
+        )}
         <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
           <Trash2 strokeWidth={1.75} />
         </IconButton>
@@ -364,8 +382,24 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           </IconButton>
         )}
       </header>
+      {publicMode && (
+        <ShareSheet open={sharing} onOpenChange={setSharing} url={typeof window === 'undefined' ? '' : window.location.pathname} name={resolvedName ?? t('kb.title')} />
+      )}
       {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} />}
       <OfflineBanner onRetry={() => void load()} />
+      {!publicMode && expired && (
+        <p role="note" data-testid="conversation-expired" className="border-b border-border bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
+          {t('conversation.expired')}
+        </p>
+      )}
+      {!publicMode && !running && userMessages >= LONG_CONVERSATION && (
+        <div role="note" data-testid="conversation-long" className="flex items-center justify-center gap-3 border-b border-border bg-muted/50 px-4 py-1.5 text-xs text-muted-foreground">
+          <span>{t('conversation.long')}</span>
+          <Button variant="outline" size="sm" className="min-h-[36px] shrink-0" onClick={() => setClearOpen(true)}>
+            {t('conversation.startNew')}
+          </Button>
+        </div>
+      )}
       {publicMode && retentionDays > 0 && (
         <p role="note" data-testid="public-retention-notice" className="border-b border-border bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
           {t('publicChat.retentionNotice', { days: retentionDays })}

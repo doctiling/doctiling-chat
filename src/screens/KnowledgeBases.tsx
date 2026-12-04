@@ -14,6 +14,7 @@ import { useChat } from '../lib/chat-context';
 import { setPendingBadge } from '../lib/badge';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { navigate } from '../lib/router';
+import { useRealtime } from '../lib/realtime';
 import { WelcomeIntro } from './Welcome';
 import { getPrefs, setPrefs } from '../lib/storage';
 
@@ -78,6 +79,12 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [load]);
 
+  // Spec 072: the open base's document count follows its changes (an agent deletion, a new document),
+  // from the stream or from the conversation's own writes (owner 2026-12-03: the count stayed stale).
+  useRealtime(api, selectedId ?? null, (event) => {
+    if (event.type === 'resync' || event.signal.kind === 'kb.documents') void load();
+  });
+
   // Keyboard navigation in the list (desktop): arrows, Home and End move the focus
   // between bases; Enter/Space activate the focused button natively.
   const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -140,14 +147,21 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
   const Root: 'main' | 'nav' = sidebar ? 'nav' : 'main';
   return (
     <Root className={sidebar ? 'flex h-full min-h-0 flex-col' : 'app-shell'} aria-label={sidebar ? t('kb.title') : undefined}>
-      <header className="flex items-start justify-between gap-2 border-b border-border px-4 py-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5 py-1.5">
-          <BrandMark className="mt-0.5 h-8 w-8 shrink-0" />
-          <div className="min-w-0">
-            <h1 className="text-balance break-words font-display text-xl font-semibold leading-tight">{t('kb.title')}</h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t('kb.subtitle')}</p>
-          </div>
-        </div>
+      <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+        {/* Owner 2026-12-03: only the mark; it takes you to the chat's home (the base list), never the studio. */}
+        <h1 className="sr-only">{t('kb.title')}</h1>
+        <a
+          href={paths.kbs()}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate(paths.kbs());
+          }}
+          aria-label={t('kb.home')}
+          data-testid="brand-home"
+          className="-ml-1.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <BrandMark className="h-8 w-8 shrink-0" />
+        </a>
         <div className="flex shrink-0 items-center">
           <IconButton label={t('kb.create.open')} onClick={() => setCreating(true)} data-testid="new-kb">
             <Plus strokeWidth={1.75} />
