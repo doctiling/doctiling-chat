@@ -2,6 +2,14 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.20.1 — herramientas del chat coherentes con la pestaña Herramientas (doctiling-web ≥ 0.100.1)
+
+- La configuración del chat lista solo las **herramientas personalizadas encendidas en la base** (pestaña Herramientas
+  del estudio) y cuenta las apagadas; si no hay ninguna encendida lo dice y no ofrece nada que marcar. Antes mostraba
+  todas, en gris, sin explicar por qué.
+- Mismo título y explicación que el estudio: «Herramientas personalizadas del chat», qué hace «Elegir herramientas».
+- La habilidad por defecto solo ofrece skills encendidas en la base.
+
 ## 0.20.0 — el chat es un sistema propio: opciones de la base, wiki y chat público adentro, y todo al día (doctiling-web ≥ 0.100.0)
 
 - **Nada lleva al estudio** salvo «Ir al estudio» en Ajustes. El menú ⋮ de la base edita aquí mismo los **tokens MCP**

@@ -128,6 +128,10 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
   };
 
   const limited = config?.toolIds !== null && config?.toolIds !== undefined;
+  // A tool or skill switched off in the base's Tools tab cannot be offered by its chat: it is not listed here.
+  const usableTools = view?.tools.filter((x) => !x.disabledInBase) ?? [];
+  const offTools = (view?.tools.length ?? 0) - usableTools.length;
+  const usableSkills = view?.skills.filter((x) => !x.disabledInBase) ?? [];
   const selected = new Set(config?.toolIds ?? []);
 
   return (
@@ -153,7 +157,7 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
               />
             </label>
 
-            {view.skills.length > 0 && (
+            {usableSkills.length > 0 && (
               <label className="grid gap-1.5 text-sm font-medium">
                 {t('chatSettings.defaultSkill')}
                 <select
@@ -163,7 +167,7 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
                   data-testid="chat-settings-skill"
                 >
                   <option value="">{t('chatSettings.noSkill')}</option>
-                  {view.skills.map((s) => (
+                  {usableSkills.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.displayName}
                     </option>
@@ -172,45 +176,59 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
               </label>
             )}
 
-            <section className="grid gap-2">
-              <label className="flex min-h-[44px] items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={limited}
-                  onChange={(e) => patch((c) => ({ ...c, toolIds: e.target.checked ? [] : null }))}
-                  className={check}
-                  data-testid="chat-settings-limit-tools"
-                />
-                <span>
-                  <span className="block font-medium">{t('chatSettings.limitTools')}</span>
-                  <span className="block text-xs text-muted-foreground">{limited ? t('chatSettings.toolsCount', { selected: selected.size, max: CHAT_TOOLS_MAX }) : t('chatSettings.toolsAll')}</span>
-                </span>
-              </label>
-              {limited && (
-                <ul className="grid gap-1 pl-1" data-testid="chat-settings-tools">
-                  {view.tools.map((tool) => (
-                    <li key={tool.id}>
-                      <label className={`flex min-h-[44px] items-center gap-3 text-sm ${tool.disabledInBase ? 'opacity-50' : ''}`}>
-                        <input
-                          type="checkbox"
-                          disabled={tool.disabledInBase || (!selected.has(tool.id) && selected.size >= CHAT_TOOLS_MAX)}
-                          checked={selected.has(tool.id)}
-                          onChange={(e) =>
-                            patch((c) => ({
-                              ...c,
-                              toolIds: e.target.checked ? [...(c.toolIds ?? []), tool.id] : (c.toolIds ?? []).filter((id) => id !== tool.id),
-                            }))
-                          }
-                          className={check}
-                        />
-                        <span className="min-w-0">
-                          <span className="block">{tool.displayName}</span>
-                          {tool.description && <span className="block truncate text-xs text-muted-foreground">{tool.description}</span>}
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
+            {/* Owner 2026-12-03: coherent with the base's Tools tab — only the custom tools switched on there. */}
+            <section className="grid gap-2" data-testid="chat-settings-tools-section">
+              <h3 className="text-sm font-medium">{t('chatSettings.tools.title')}</h3>
+              {usableTools.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground" data-testid="chat-settings-no-tools">
+                  {view.tools.length === 0 ? t('chatSettings.tools.none') : t('chatSettings.tools.noneOn', { count: view.tools.length })}
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">{t('chatSettings.tools.help')}</p>
+                  <label className="flex min-h-[44px] items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={limited}
+                      onChange={(e) => patch((c) => ({ ...c, toolIds: e.target.checked ? [] : null }))}
+                      className={check}
+                      data-testid="chat-settings-limit-tools"
+                    />
+                    <span>
+                      <span className="block font-medium">{t('chatSettings.limitTools')}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {limited ? t('chatSettings.toolsCount', { selected: selected.size, max: CHAT_TOOLS_MAX }) : t('chatSettings.toolsAll')}
+                      </span>
+                    </span>
+                  </label>
+                  {limited && (
+                    <ul className="grid gap-1 pl-1" data-testid="chat-settings-tools">
+                      {usableTools.map((tool) => (
+                        <li key={tool.id}>
+                          <label className="flex min-h-[44px] items-center gap-3 text-sm">
+                            <input
+                              type="checkbox"
+                              disabled={!selected.has(tool.id) && selected.size >= CHAT_TOOLS_MAX}
+                              checked={selected.has(tool.id)}
+                              onChange={(e) =>
+                                patch((c) => ({
+                                  ...c,
+                                  toolIds: e.target.checked ? [...(c.toolIds ?? []), tool.id] : (c.toolIds ?? []).filter((id) => id !== tool.id),
+                                }))
+                              }
+                              className={check}
+                            />
+                            <span className="min-w-0">
+                              <span className="block">{tool.displayName}</span>
+                              {tool.description && <span className="block truncate text-xs text-muted-foreground">{tool.description}</span>}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {offTools > 0 && <p className="text-xs text-muted-foreground" data-testid="chat-settings-tools-off">{t('chatSettings.tools.offCount', { count: offTools })}</p>}
+                </>
               )}
             </section>
 
