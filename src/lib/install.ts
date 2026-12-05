@@ -13,7 +13,21 @@ export function isStandalone(): boolean {
 }
 
 export function isIos(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
-  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
+  // iPadOS reports a Mac; a real Mac has no touch points (desktop Chrome on macOS: 0, an iPad: 5).
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * A phone or a tablet: iOS, Android or any browser that says it is mobile. A desktop browser is not, even a
+ * narrow window: the chat there lives inside the studio and installing is an offer, never a gate.
+ */
+export function isMobileDevice(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  if (isIos(ua) || /android|mobile/i.test(ua)) return true;
+  try {
+    return (navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true;
+  } catch {
+    return false;
+  }
 }
 
 export type BeforeInstallPromptEvent = Event & {

@@ -10,15 +10,31 @@ import { stubEventSource } from '../helpers/event-source';
 import { json, mockFetch, on, renderApp, setViewport } from '../helpers/render';
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+const DESKTOP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const setUa = (ua: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
 const setStandalone = (matches: boolean) =>
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('standalone') && matches, media: q, addEventListener() {}, removeEventListener() {} }));
 const app = <p>the chat</p>;
 
 describe('InstallGate', () => {
-  beforeEach(() => window.sessionStorage.clear());
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    setUa(ANDROID_UA);
+  });
   afterEach(() => {
     _setDeferredPromptForTests(null);
     vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('on a desktop never blocks, even when the browser could install (owner 2026-12-05)', () => {
+    setUa(DESKTOP_UA);
+    setStandalone(false);
+    _setDeferredPromptForTests({ prompt: vi.fn(), userChoice: Promise.resolve({ outcome: 'dismissed' }) } as unknown as BeforeInstallPromptEvent);
+    renderApp(<InstallGate>{app}</InstallGate>);
+    expect(screen.getByText('the chat')).toBeInTheDocument();
+    expect(screen.queryByTestId('install-gate')).toBeNull();
   });
 
   it('lets the installed app straight in', () => {
@@ -27,7 +43,7 @@ describe('InstallGate', () => {
     expect(screen.getByText('the chat')).toBeInTheDocument();
   });
 
-  it('in the browser asks to install, with no way around while the browser can install', async () => {
+  it('on a phone, in the browser, asks to install, with no way around while the browser can install', async () => {
     setStandalone(false);
     const prompt = vi.fn(async () => {});
     _setDeferredPromptForTests({ prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) } as unknown as BeforeInstallPromptEvent);
@@ -43,11 +59,10 @@ describe('InstallGate', () => {
 
   it('on iOS shows the steps and no way around', () => {
     setStandalone(false);
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IOS_UA);
+    setUa(IOS_UA);
     renderApp(<InstallGate>{app}</InstallGate>, { language: 'es' });
     expect(screen.getByTestId('install-gate-ios')).toHaveTextContent('Añadir a pantalla de inicio');
     expect(screen.queryByTestId('install-gate-continue')).toBeNull();
-    vi.restoreAllMocks();
   });
 
   it('a browser that cannot install offers to go on, for this session', () => {
@@ -168,5 +183,14 @@ describe('offline copy', () => {
       reportNetworkSuccess();
     });
     expect(screen.getByText('online')).toBeInTheDocument();
+  });
+});
+
+describe('isMobileDevice', () => {
+  it('phones and tablets are mobile; a desktop browser is not', async () => {
+    const { isMobileDevice } = await import('../../src/lib/install');
+    expect(isMobileDevice(ANDROID_UA)).toBe(true);
+    expect(isMobileDevice(IOS_UA)).toBe(true);
+    expect(isMobileDevice(DESKTOP_UA)).toBe(false);
   });
 });

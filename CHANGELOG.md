@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.22.2 — instalar es obligatorio solo en el teléfono (doctiling-web ≥ 0.104.0)
+
+- La pantalla «Instala Doctiling Chat» bloquea solo en el teléfono o la tableta. En el escritorio el chat se abre
+  directo, también desde el studio, y la lista de bases sigue ofreciendo «Instalar la app» sin bloquear.
+- Un iPad se reconoce por sus puntos táctiles, no por el evento `ontouchend`, así que un Mac ya no pasa por iPad.
+
 ## 0.22.1 — el editor respeta «Indexar automáticamente» (doctiling-web ≥ 0.104.1)
 
 - El editor manual tiene el switch **«Indexar automáticamente»**. Es la misma preferencia del dispositivo que se usa
