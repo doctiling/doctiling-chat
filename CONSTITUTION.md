@@ -1,6 +1,6 @@
 # Constitution — doctiling-chat
 
-**Version 2.0.0** · Principles of the tenant chat package (spec 045 of doctiling-web, plan amendment
+**Version 2.1.0** · Principles of the tenant chat package (spec 045 of doctiling-web, plan amendment
 2026-10-07: the chat is compiled into the studio).
 Every principle states its strength: **BLOCKING** names the command that fails; otherwise it is **REVIEW**
 (judged by the `reviewer` subagent and the human). Amendments bump the version, in their own commit.
@@ -53,8 +53,12 @@ the host.
 
 Permission, role, quota, scope, lock and the confirmation gate are decided by the server on every request,
 with the studio session. The app renders 401 (→ studio sign-in with return), bare 404 (→ "not enabled"),
-403, 409 and the stream's `Error` events. Nothing of business is stored on the device (preferences only);
-the service worker never caches `/api/*`, a non-GET or a request with `Authorization` (`tests/pwa.test.ts`).
+403, 409 and the stream's `Error` events. Local storage holds preferences only. *(Amendment 2.1.0, 2026-12-05,
+owner decision — web spec 045 FR-023 amended: the chat works offline with what it last read.)* The service worker
+keeps the answers to the chat's reads (`GET /api/chat/*`, never the agent stream or the push subscription) to show
+them offline, flagged as a copy; it drops that copy on a 401, at sign-out and per URL on 403/404. It never caches
+any other `/api/*`, a non-GET or a request with `Authorization`, and nothing is written offline
+(`tests/pwa.test.ts`).
 
 ## P9 — Nothing ships without a green gate · BLOCKING
 
