@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.22.1 — el editor respeta «Indexar automáticamente» (doctiling-web ≥ 0.104.1)
+
+- El editor manual tiene el switch **«Indexar automáticamente»**. Es la misma preferencia del dispositivo que se usa
+  al subir y al volver a convertir en el studio. Apagado, los cambios se guardan pendientes de indexar y el aviso lo
+  dice. Encendido (por defecto), solo se reindexan los bloques que cambiaron.
+
 ## 0.22.0 — gestionar desde el chat, instalar y sin conexión (doctiling-web ≥ 0.104.0)
 
 - **Crear una base desde la búsqueda**: si nada coincide, «Crear la base «…»» abre el formulario con ese nombre.

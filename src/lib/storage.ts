@@ -36,6 +36,28 @@ function localSet(key: string, value: unknown) {
   }
 }
 
+/**
+ * The studio's "index automatically" device preference (same origin, same key): one choice for uploads,
+ * re-conversion and the chat's manual editor. Starts on; only an explicit "off" turns it off.
+ */
+const AUTO_INDEX_KEY = 'doctiling:upload-auto-index';
+
+export function getAutoIndex(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_INDEX_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoIndex(on: boolean) {
+  try {
+    window.localStorage.setItem(AUTO_INDEX_KEY, String(on));
+  } catch {
+    /* not remembered; this save still honours the choice */
+  }
+}
+
 export function getPrefs(): Prefs {
   return localGet<Prefs>(PREFS_KEY) ?? {};
 }

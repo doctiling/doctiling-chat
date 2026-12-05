@@ -9,6 +9,7 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { getAutoIndex, setAutoIndex as rememberAutoIndex } from '../lib/storage';
 
 type Props = { kbId: string; docId: string; open: boolean; onOpenChange: (open: boolean) => void; onSaved?: () => void };
 
@@ -29,6 +30,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<{ code: string; message: string } | null>(null);
   const [confirmDiscard, setConfirmDiscard] = React.useState(false);
+  // The studio's "index automatically" device preference, shared with uploads and re-conversion.
+  const [autoIndex, setAutoIndex] = React.useState(getAutoIndex);
   const guard = React.useRef(false);
   const dirty = loaded !== null && text !== loaded.markdown;
 
@@ -69,9 +72,9 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
     setSaving(true);
     setError(null);
     try {
-      const { version } = await api.saveDocumentMarkdown(kbId, docId, text, loaded.version);
+      const { version, indexing } = await api.saveDocumentMarkdown(kbId, docId, text, loaded.version, autoIndex);
       setLoaded({ ...loaded, markdown: text, version });
-      push({ message: t('editor.saved') });
+      push({ message: indexing === 'deferred' ? t('editor.savedDeferred') : t('editor.saved') });
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
@@ -128,6 +131,21 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
               {saving ? t('editor.saving') : t('editor.save')}
             </Button>
           </header>
+          <label className="flex min-h-[44px] items-center gap-3 border-b border-border px-4 py-1.5 text-sm">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={autoIndex}
+              onChange={(e) => {
+                setAutoIndex(e.target.checked);
+                rememberAutoIndex(e.target.checked);
+              }}
+              className="h-5 w-5"
+              data-testid="editor-auto-index"
+            />
+            <span className="font-medium">{t('editor.autoIndex')}</span>
+            {!autoIndex && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t('editor.autoIndexHint')}</span>}
+          </label>
           {confirmDiscard && (
             <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm" data-testid="editor-discard">
               <span className="flex-1">{t('editor.discardQuestion')}</span>

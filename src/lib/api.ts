@@ -333,7 +333,14 @@ export type ChatApi = {
   deleteKnowledgeBase?: (kbId: string) => Promise<Trashed>;
   /** Manual edit of a text document, whole (409 'not_text' for tables and graphs). Absent in the public chat. */
   documentMarkdown?: (kbId: string, docId: string) => Promise<DocumentMarkdown>;
-  saveDocumentMarkdown?: (kbId: string, docId: string, markdown: string, version: string) => Promise<{ version: string }>;
+  /** `autoIndex` false leaves the changed blocks pending (`indexing: 'deferred'`); absent = index. */
+  saveDocumentMarkdown?: (
+    kbId: string,
+    docId: string,
+    markdown: string,
+    version: string,
+    autoIndex?: boolean,
+  ) => Promise<{ version: string; indexing?: 'queued' | 'deferred' }>;
   /** Web spec 045 FR-011 amendment 2026-12-03: a new base with a name and a system prompt (the rest by default). Absent in the public chat. */
   createKnowledgeBase?: (input: { name: string; systemPrompt?: string }) => Promise<{ id: string; name: string }>;
   /** The base's system prompt, for whoever manages it (403 otherwise). Absent in the public chat. */
@@ -436,8 +443,11 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     deleteDocument: (kbId, docId) => apiJson<Trashed>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' }),
     deleteKnowledgeBase: (kbId) => apiJson<Trashed>(kb(kbId), { method: 'DELETE' }),
     documentMarkdown: (kbId, docId) => apiJson<DocumentMarkdown>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/content`),
-    saveDocumentMarkdown: (kbId, docId, markdown, version) =>
-      apiJson<{ version: string }>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/content`, { method: 'PUT', body: JSON.stringify({ markdown, version }) }),
+    saveDocumentMarkdown: (kbId, docId, markdown, version, autoIndex) =>
+      apiJson<{ version: string; indexing?: 'queued' | 'deferred' }>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/content`, {
+        method: 'PUT',
+        body: JSON.stringify({ markdown, version, ...(autoIndex === undefined ? {} : { autoIndex }) }),
+      }),
     createKnowledgeBase: async (input) =>
       (await apiJson<{ knowledgeBase: { id: string; name: string } }>('/api/chat/knowledge-bases', { method: 'POST', body: JSON.stringify(input) })).knowledgeBase,
     systemPrompt: async (kbId) => (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`)).systemPrompt,
