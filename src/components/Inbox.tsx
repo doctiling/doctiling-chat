@@ -35,12 +35,19 @@ export function InboxButton({ className = '' }: { className?: string }) {
   const [offerPush, setOfferPush] = React.useState(false);
   const [enabling, setEnabling] = React.useState(false);
   const busy = React.useRef(false);
+  // What arrives after the chat opened shows up front (a toast with its action), not only on the bell.
+  const seen = React.useRef(new Set<string>());
+  const openedAt = React.useRef(Date.now());
+  const announce = React.useRef<(n: NotificationView) => void>(() => undefined);
 
   const load = React.useCallback(async () => {
     if (!api.notifications) return;
     try {
       const view = await api.notifications();
+      const fresh = view.items.filter((n) => !n.read && !seen.current.has(n.id) && Date.parse(n.createdAt) >= openedAt.current);
+      for (const n of view.items) seen.current.add(n.id);
       setItems(view.items);
+      if (fresh[0]) announce.current(fresh[0]);
       setLoaded(true);
       setFailed(false);
     } catch {
@@ -117,6 +124,19 @@ export function InboxButton({ className = '' }: { className?: string }) {
       busy.current = false;
       setEnabling(false);
     }
+  };
+
+  announce.current = (n: NotificationView) => {
+    const message = n.kind === AGENT_ALERT && typeof n.params.message === 'string' ? `: ${n.params.message}` : '';
+    const link = primaryLink(n);
+    toast.push({
+      message: `${titleOf(n)}${message}`,
+      duration: 15000,
+      ...(link &&
+        !link.gone && {
+          action: { label: n.kind === AGENT_ALERT && typeof n.params.action === 'string' && n.params.action ? n.params.action : t('inbox.open_item'), onClick: () => openItem(n) },
+        }),
+    });
   };
 
   const label = unread > 0 ? t('inbox.openUnread', { count: unread }) : t('inbox.open');
