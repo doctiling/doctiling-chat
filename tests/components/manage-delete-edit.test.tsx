@@ -100,8 +100,28 @@ describe('DocumentEditor', () => {
     fireEvent.click(screen.getByTestId('editor-save'));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const put = calls.find((c) => c.init.method === 'PUT')!;
-    expect(JSON.parse(String(put.init.body))).toEqual({ markdown: '# Pan\n\nCon sal.', version: 'v1' });
+    expect(JSON.parse(String(put.init.body))).toEqual({ markdown: '# Pan\n\nCon sal.', version: 'v1', autoIndex: true });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('honours the shared "index automatically" preference and remembers a change', async () => {
+    window.localStorage.setItem('doctiling:upload-auto-index', 'false');
+    const { calls } = mockFetch([
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 1, changed: 1, indexing: 'deferred' }) },
+    ]);
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />);
+    const text = await screen.findByTestId('editor-text');
+    const toggle = screen.getByTestId('editor-auto-index');
+    expect(toggle).not.toBeChecked();
+    fireEvent.change(text, { target: { value: '# Pan\n\nCon sal.' } });
+    fireEvent.click(screen.getByTestId('editor-save'));
+    expect(await screen.findByText('Changes saved. They are pending indexing.')).toBeInTheDocument();
+    const put = calls.find((c) => c.init.method === 'PUT')!;
+    expect(JSON.parse(String(put.init.body)).autoIndex).toBe(false);
+    fireEvent.click(toggle);
+    expect(window.localStorage.getItem('doctiling:upload-auto-index')).toBe('true');
+    window.localStorage.removeItem('doctiling:upload-auto-index');
   });
 
   it('a conflict keeps the text and offers to reload', async () => {
