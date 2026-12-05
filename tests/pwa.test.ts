@@ -76,7 +76,7 @@ const ORIGIN = 'https://studio.tenant.test';
 const SW_OPTS = { scope: '/es/chat/', offlineUrl: '/es/chat/offline.html', version: '0.2.0', precache: ['/chat/icons/icon-192.png'] };
 
 type Listener = (event: FakeEvent) => void;
-type FakeEvent = { request?: Request; data?: unknown; waitUntil: (p: Promise<unknown>) => void; respondWith: (r: Response | Promise<Response>) => void };
+type FakeEvent = { request?: Request; data?: unknown; notification?: unknown; waitUntil: (p: Promise<unknown>) => void; respondWith: (r: Response | Promise<Response>) => void };
 
 class FakeCache {
   store = new Map<string, Response>();
@@ -109,7 +109,8 @@ function makeScope(source = serviceWorkerSource(SW_OPTS)) {
   const scope = {
     location: new URL(`${ORIGIN}/es/chat/sw.js`),
     skipWaiting: vi.fn(),
-    clients: { claim: vi.fn(async () => {}) },
+    clients: { claim: vi.fn(async () => {}), matchAll: vi.fn(async () => [] as unknown[]), openWindow: vi.fn(async () => null) },
+    registration: { showNotification: vi.fn(async () => {}) },
     addEventListener: (type: string, fn: Listener) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
     caches: {
       open: async (name: string) => {
@@ -251,6 +252,52 @@ describe('serviceWorkerSource (T070)', () => {
     expect(caches.has('doctiling-chat-shell-0.1.0')).toBe(false);
     expect(caches.has('unrelated')).toBe(true);
     expect(scope.clients.claim).toHaveBeenCalled();
+  });
+});
+
+describe('serviceWorkerSource — push (web spec 095)', () => {
+  const pushEvent = (payload: unknown) => ({ data: { json: () => payload } });
+
+  it('shows a pushed alert with the chat icon and keeps the chat path to open', async () => {
+    const { scope, dispatch } = makeScope();
+    await dispatch('push', pushEvent({ title: 'Vence hoy', body: 'Revisa', url: '/kb/kb1/d1', tag: 'agent-alert-1' }) as never);
+    expect(scope.registration.showNotification).toHaveBeenCalledWith('Vence hoy', {
+      body: 'Revisa',
+      icon: '/chat/icons/icon-192.png',
+      badge: '/chat/icons/icon-192.png',
+      tag: 'agent-alert-1',
+      data: { url: '/es/chat/kb/kb1/doc/d1' },
+    });
+  });
+
+  it('maps a base link to its conversation and leaves other paths as they are', async () => {
+    const { scope, dispatch } = makeScope();
+    await dispatch('push', pushEvent({ title: 't', url: '/kb/kb1?panel=automations' }) as never);
+    await dispatch('push', pushEvent({ title: 't', url: '/upgrade' }) as never);
+    const urls = scope.registration.showNotification.mock.calls.map((c) => (c as unknown as [string, { data: { url: string } }])[1].data.url);
+    expect(urls).toEqual(['/es/chat/kb/kb1', '/upgrade']);
+  });
+
+  it('stays quiet while a chat window is visible and focused, and ignores an empty push', async () => {
+    const { scope, dispatch } = makeScope();
+    scope.clients.matchAll.mockResolvedValue([{ visibilityState: 'visible', focused: true, url: `${ORIGIN}/es/chat/kb` }]);
+    await dispatch('push', pushEvent({ title: 't' }) as never);
+    await dispatch('push', { data: { json: () => ({}) } } as never);
+    expect(scope.registration.showNotification).not.toHaveBeenCalled();
+  });
+
+  it('a click focuses an open chat window and navigates it, or opens one', async () => {
+    const { scope, dispatch } = makeScope();
+    const close = vi.fn();
+    const win = { url: `${ORIGIN}/es/chat/kb`, focus: vi.fn(async () => {}), navigate: vi.fn(async () => {}) };
+    scope.clients.matchAll.mockResolvedValue([win]);
+    await dispatch('notificationclick', { notification: { close, data: { url: '/es/chat/kb/kb1/doc/d1' } } } as never);
+    expect(close).toHaveBeenCalled();
+    expect(win.focus).toHaveBeenCalled();
+    expect(win.navigate).toHaveBeenCalledWith('/es/chat/kb/kb1/doc/d1');
+    scope.clients.matchAll.mockResolvedValue([]);
+    await dispatch('notificationclick', { notification: { close, data: { url: '/es/chat/kb/kb1' } } } as never);
+    expect(scope.clients.openWindow).toHaveBeenCalledWith('/es/chat/kb/kb1');
   });
 });
 

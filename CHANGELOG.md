@@ -2,6 +2,16 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.21.0 — notificaciones en el chat (doctiling-web ≥ spec 095)
+
+- **Campana con contador** en la lista de bases (y en la conversación en el teléfono): abre las notificaciones de la
+  persona — alertas y recordatorios del agente con su mensaje y un botón a lo que hay que hacer, jobs terminados,
+  límites y enlaces — las mismas del estudio. La acción abre el documento o la conversación **dentro del chat**;
+  marcar todo como leído y quitar una. Se actualiza en vivo; el contador sale del stream sin una petición extra.
+- **Push en este dispositivo**: botón «Activar notificaciones en este dispositivo» en el panel; el service worker del
+  chat muestra el push (salvo con el chat en pantalla) y al tocarlo abre la pantalla del chat que corresponde.
+- El chat público no tiene notificaciones.
+
 ## 0.20.1 — herramientas del chat coherentes con la pestaña Herramientas (doctiling-web ≥ 0.100.1)
 
 - La configuración del chat lista solo las **herramientas personalizadas encendidas en la base** (pestaña Herramientas

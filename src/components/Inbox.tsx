@@ -1,0 +1,193 @@
+import * as React from 'react';
+import { Bell, BellRing, CheckCheck, X } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
+import { IconButton } from './IconButton';
+import { Sheet } from './Sheet';
+import { useToast } from './Toast';
+import { hasKey } from '../i18n';
+import { useLanguage } from '../i18n/use-language';
+import type { NotificationLinkView, NotificationView } from '../lib/api';
+import { useChat } from '../lib/chat-context';
+import { enablePush, shouldOfferPush } from '../lib/push';
+import { usePersonalRealtime } from '../lib/realtime';
+import { navigate } from '../lib/router';
+
+// Web spec 095: the person's inbox inside the chat — agent alerts and reminders, finished jobs,
+// limits — the same rows the studio shows. Each item leads to what to do; the panel also offers to
+// turn on push for this device. The public chat has no inbox (its API has no `notifications`).
+const AGENT_ALERT = 'agent.alert';
+
+function primaryLink(n: NotificationView): NotificationLinkView | undefined {
+  if (n.kind === AGENT_ALERT) return n.links[0];
+  return n.links.find((l) => l.kind === 'document' && !l.gone) ?? n.links.find((l) => l.kind !== 'document') ?? n.links[0];
+}
+
+export function InboxButton({ className = '' }: { className?: string }) {
+  const { api, paths, locale, basePath } = useChat();
+  const { t, language } = useLanguage();
+  const toast = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [items, setItems] = React.useState<NotificationView[]>([]);
+  // Until the list is loaded the badge is the stream's count; then it is the list's.
+  const [loaded, setLoaded] = React.useState(false);
+  const [badge, setBadge] = React.useState(0);
+  const [failed, setFailed] = React.useState(false);
+  const [offerPush, setOfferPush] = React.useState(false);
+  const [enabling, setEnabling] = React.useState(false);
+  const busy = React.useRef(false);
+
+  const load = React.useCallback(async () => {
+    if (!api.notifications) return;
+    try {
+      const view = await api.notifications();
+      setItems(view.items);
+      setLoaded(true);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, [api]);
+
+  usePersonalRealtime(
+    api,
+    (e) => {
+      if (e.type === 'resync' || e.signal.kind === 'notification') void load();
+    },
+    setBadge,
+  );
+  React.useEffect(() => {
+    if (!open) return;
+    void load();
+    void shouldOfferPush(basePath).then(setOfferPush);
+  }, [open, load, basePath]);
+
+  if (!api.notifications) return null;
+  const unread = loaded ? items.filter((n) => !n.read).length : badge;
+
+  const titleOf = (n: NotificationView) => {
+    if (n.kind === AGENT_ALERT && typeof n.params.title === 'string') return n.params.title;
+    // The chat's own copy of the studio titles; the access-link ones are named `link` here.
+    const key = `inbox.titles.${n.titleKey.replace(/^notifications\./, '').replace(/^token\./, 'link.')}`;
+    return hasKey(language, key) ? t(key, n.params) : t('inbox.generic');
+  };
+
+  const update = (action: 'read' | 'dismiss', target: { ids: string[] } | { all: true }) =>
+    void api.updateNotifications?.(action, target).catch(() => undefined);
+
+  const openItem = (n: NotificationView) => {
+    if (!n.read) {
+      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      update('read', { ids: [n.id] });
+    }
+    const link = primaryLink(n);
+    if (!link) return;
+    if (link.gone) {
+      toast.push({ message: t('inbox.gone') });
+      return;
+    }
+    setOpen(false);
+    if (link.kind === 'settings') {
+      window.location.assign(`/${locale}/upgrade`);
+      return;
+    }
+    const kbId = link.knowledgeBaseId ?? n.knowledgeBaseId;
+    if (!kbId) return;
+    navigate(link.kind === 'document' ? paths.document(kbId, link.id) : paths.conversation(kbId));
+  };
+
+  const dismiss = (id: string) => {
+    setItems((prev) => prev.filter((n) => n.id !== id));
+    update('dismiss', { ids: [id] });
+  };
+
+  const markAll = () => {
+    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    update('read', { all: true });
+  };
+
+  const turnOnPush = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setEnabling(true);
+    try {
+      const result = await enablePush(api, basePath);
+      if (result === 'enabled') setOfferPush(false);
+      toast.push({ message: t(`inbox.push.${result}`), kind: result === 'enabled' ? 'info' : 'error' });
+    } finally {
+      busy.current = false;
+      setEnabling(false);
+    }
+  };
+
+  const label = unread > 0 ? t('inbox.openUnread', { count: unread }) : t('inbox.open');
+
+  return (
+    <>
+      <span className={`relative inline-flex ${className}`}>
+        <IconButton label={label} onClick={() => setOpen(true)} data-testid="inbox-open">
+          <Bell strokeWidth={1.75} />
+        </IconButton>
+        {unread > 0 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1 top-1 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[1.1rem] text-primary-foreground"
+          >
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </span>
+      <Sheet open={open} onOpenChange={setOpen} heading={t('inbox.title')}>
+        <div className="flex flex-col gap-3">
+          {offerPush && (
+            <Button variant="outline" className="min-h-[44px] w-full" disabled={enabling} onClick={() => void turnOnPush()}>
+              <BellRing className="mr-2 h-4 w-4" strokeWidth={1.75} />
+              {t('inbox.push.enable')}
+            </Button>
+          )}
+          {unread > 0 && (
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" className="min-h-[44px]" onClick={markAll}>
+                <CheckCheck className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                {t('inbox.markAllRead')}
+              </Button>
+            </div>
+          )}
+          {failed && items.length === 0 ? (
+            <p role="alert" className="text-sm text-destructive">{t('inbox.loadFailed')}</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('inbox.empty')}</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {items.map((n) => {
+                const alert = n.kind === AGENT_ALERT;
+                const action = alert && typeof n.params.action === 'string' && n.params.action ? n.params.action : t('inbox.open_item');
+                return (
+                  <li key={n.id} className="flex items-start gap-2 py-3" data-testid="inbox-item">
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-sm ${n.read ? '' : 'font-semibold'}`}>
+                        {!n.read && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle" aria-hidden="true" />}
+                        {titleOf(n)}
+                      </p>
+                      {alert && typeof n.params.message === 'string' && (
+                        <p className="mt-0.5 whitespace-pre-line text-sm text-muted-foreground">{n.params.message}</p>
+                      )}
+                      <p className="mt-0.5 text-xs text-muted-foreground">{new Date(n.createdAt).toLocaleString(language)}</p>
+                      {primaryLink(n) && (
+                        <Button variant="outline" size="sm" className="mt-2 min-h-[44px]" onClick={() => openItem(n)}>
+                          {action}
+                        </Button>
+                      )}
+                    </div>
+                    <IconButton label={t('inbox.dismiss')} onClick={() => dismiss(n.id)}>
+                      <X strokeWidth={1.75} />
+                    </IconButton>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </Sheet>
+    </>
+  );
+}

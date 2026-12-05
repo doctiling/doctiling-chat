@@ -116,6 +116,8 @@ export type ServiceWorkerOptions = {
   precache?: string[];
   /** URL prefixes of versioned static assets, cached first. Default: Next's `/_next/static/` and `/chat/`. */
   staticPrefixes?: string[];
+  /** Icon of a pushed notification (web spec 095). Default `/chat/icons/icon-192.png`. */
+  notificationIcon?: string;
 };
 
 const js = (v: unknown) => JSON.stringify(v);
@@ -128,7 +130,7 @@ const js = (v: unknown) => JSON.stringify(v);
  * only to the network); versioned static assets are cache-first; a new worker
  * waits until the page posts SKIP_WAITING — no skipWaiting on install.
  */
-export function serviceWorkerSource({ scope, offlineUrl, version, precache = [], staticPrefixes }: ServiceWorkerOptions): string {
+export function serviceWorkerSource({ scope, offlineUrl, version, precache = [], staticPrefixes, notificationIcon = '/chat/icons/icon-192.png' }: ServiceWorkerOptions): string {
   const scoped = ensureSlash(scope);
   const shell = [...new Set([offlineUrl, ...precache])];
   const prefixes = staticPrefixes ?? ['/_next/static/', trimSlashes(scoped.replace(/^\/(en|es)\//, '/')) + '/'];
@@ -140,6 +142,7 @@ const ASSET_CACHE = 'doctiling-chat-assets-' + VERSION;
 const OFFLINE_URL = ${js(offlineUrl)};
 const SHELL = ${js(shell)};
 const STATIC_PREFIXES = ${js(prefixes)};
+const NOTIFICATION_ICON = ${js(notificationIcon)};
 
 function neverCache(request, url) {
   if (request.method !== 'GET') return true;
@@ -203,6 +206,66 @@ async function cacheFirstAsset(request) {
   if (res && res.ok && (res.type === 'basic' || res.type === 'default')) cache.put(request, res.clone()).catch(() => {});
   return res;
 }
+
+// Web spec 095: the server pushes studio paths (/kb/<kb>/<doc>, /kb/<kb>?…); from the chat they
+// open the chat's own screens. Anything else (e.g. /upgrade) is opened as it is.
+function chatUrl(raw) {
+  try {
+    const u = new URL(raw || SCOPE, self.location.origin);
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'kb' && parts[1]) return SCOPE + 'kb/' + parts[1] + (parts[2] ? '/doc/' + parts[2] : '');
+    return u.pathname + u.search;
+  } catch {
+    return SCOPE;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  let payload = null;
+  try {
+    payload = event.data ? event.data.json() : null;
+  } catch {
+    payload = null;
+  }
+  if (!payload || !payload.title) return;
+  event.waitUntil(
+    (async () => {
+      // While the chat is on screen the inbox already shows it live.
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (wins.some((c) => c.visibilityState === 'visible' && c.focused)) return;
+      await self.registration.showNotification(payload.title, {
+        body: payload.body || '',
+        icon: NOTIFICATION_ICON,
+        badge: NOTIFICATION_ICON,
+        tag: payload.tag || 'doctiling-chat',
+        data: { url: chatUrl(payload.url) },
+      });
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || SCOPE;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const win = wins.find((c) => new URL(c.url).pathname.startsWith(SCOPE)) || wins[0];
+      if (win) {
+        await win.focus();
+        if ('navigate' in win) {
+          try {
+            await win.navigate(url);
+          } catch {
+            /* a detached client: focus is enough */
+          }
+        }
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;

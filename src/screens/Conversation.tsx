@@ -8,6 +8,7 @@ import { ASK_PARAM } from '../components/HomeComposer';
 import { NewDocumentSheet } from '../components/NewDocumentSheet';
 import { ConfirmCard } from '../components/ConfirmCard';
 import { IconButton } from '../components/IconButton';
+import { InboxButton } from '../components/Inbox';
 import { KbMenuSheet } from '../components/KbMenuSheet';
 import { ShareSheet } from '../components/ShareSheet';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -375,6 +376,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
           <Trash2 strokeWidth={1.75} />
         </IconButton>
+        {/* Web spec 095: on a phone the base list is not on screen, so the inbox travels with the conversation. */}
+        {!publicMode && <InboxButton className="md:hidden" />}
         {/* The rest about the base (published links, its instructions, MCP tokens, chat settings) lives behind ⋮. */}
         {!publicMode && (
           <IconButton label={t('kb.menu.open')} onClick={() => setMenuOpen(true)} data-testid="kb-menu-open">

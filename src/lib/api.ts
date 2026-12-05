@@ -276,6 +276,29 @@ export type McpTokenItem = {
 export type McpTokensView = { tokens: McpTokenItem[]; endpoint: string };
 export type McpTokenCreated = { token: { id: string; name: string; scopes: string[] }; secret: string; endpoint: string };
 
+// ---- Inbox (web spec 095) ---------------------------------------------------
+
+export type NotificationLinkView = {
+  kind: 'document' | 'run' | 'kb' | 'settings';
+  id: string;
+  knowledgeBaseId: string | null;
+  title?: string;
+  gone?: boolean;
+};
+
+export type NotificationView = {
+  id: string;
+  kind: string;
+  titleKey: string;
+  params: Record<string, string | number>;
+  links: NotificationLinkView[];
+  knowledgeBaseId: string | null;
+  createdAt: string;
+  read: boolean;
+};
+
+export type PushSubscriptionJson = { endpoint: string; keys: { p256dh: string; auth: string } };
+
 export type ChatApi = {
   fetch: (path: string, init?: RequestInit) => Promise<Response>;
   me: () => Promise<MeView>;
@@ -311,6 +334,14 @@ export type ChatApi = {
   setChatSettings?: (kbId: string, config: ChatConfig | null) => Promise<void>;
   /** Spec 072 (doctiling-web): the change-signal stream of a base (`GET /api/realtime?kb=`), same session. */
   realtimeUrl: (kbId: string) => string;
+  /** Web spec 095: the person's own signals (their inbox), no base. Absent in the public chat. */
+  personalRealtimeUrl?: () => string;
+  /** Web spec 095: the person's inbox, as in the studio. Absent in the public chat. */
+  notifications?: () => Promise<{ items: NotificationView[]; unread: number }>;
+  updateNotifications?: (action: 'read' | 'dismiss', target: { ids: string[] } | { all: true }) => Promise<{ unread: number }>;
+  /** Web spec 095: the server's VAPID public key (null = push off) and this device's subscription. */
+  pushKey?: () => Promise<string | null>;
+  subscribePush?: (subscription: PushSubscriptionJson) => Promise<void>;
 };
 
 export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo }: ChatApiConfig): ChatApi {
@@ -396,6 +427,14 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     createMcpToken: (kbId, input) => apiJson<McpTokenCreated>(`${kb(kbId)}/mcp-tokens`, { method: 'POST', body: JSON.stringify(input) }),
     revokeMcpToken: async (kbId, tokenId) => {
       await apiJson<void>(`${kb(kbId)}/mcp-tokens/${encodeURIComponent(tokenId)}`, { method: 'DELETE' });
+    },
+    personalRealtimeUrl: () => `${base}/api/realtime`,
+    notifications: () => apiJson<{ items: NotificationView[]; unread: number }>('/api/chat/me/notifications'),
+    updateNotifications: (action, target) =>
+      apiJson<{ unread: number }>('/api/chat/me/notifications', { method: 'POST', body: JSON.stringify({ action, ...target }) }),
+    pushKey: async () => (await apiJson<{ vapidPublicKey: string | null }>('/api/chat/me/push')).vapidPublicKey,
+    subscribePush: async (subscription) => {
+      await apiJson<{ ok: true }>('/api/chat/me/push', { method: 'POST', body: JSON.stringify({ subscription }) });
     },
     chatSettings: (kbId) => apiJson<ChatSettingsView>(`${kb(kbId)}/chat-settings`),
     setChatSettings: async (kbId, config) => {

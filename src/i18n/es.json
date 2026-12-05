@@ -611,5 +611,49 @@
     "chat": "Chat público",
     "back": "Volver a la conversación",
     "missing": "Esta base no tiene eso publicado."
+  },
+  "inbox": {
+    "open": "Notificaciones",
+    "openUnread": "Notificaciones ({count} sin leer)",
+    "title": "Notificaciones",
+    "empty": "Nada nuevo.",
+    "loadFailed": "No se pudieron cargar las notificaciones. Se reintenta al volver la conexión.",
+    "markAllRead": "Marcar todo como leído",
+    "dismiss": "Quitar de las notificaciones",
+    "open_item": "Abrir",
+    "gone": "Esto ya no existe o ya no puedes abrirlo.",
+    "generic": "Tienes una notificación nueva",
+    "push": {
+      "enable": "Activar notificaciones en este dispositivo",
+      "enabled": "Notificaciones activadas en este dispositivo.",
+      "denied": "Las notificaciones están bloqueadas: permítelas en la configuración del sitio de tu navegador.",
+      "unavailable": "No se pudieron activar las notificaciones en este dispositivo. Intenta más tarde."
+    },
+    "titles": {
+      "job": {
+        "completed": "{jobName} terminó",
+        "completedWithFindings": "{jobName} terminó con hallazgos",
+        "failed": "{jobName} falló",
+        "suspended": "{jobName} quedó suspendido y ya no corre"
+      },
+      "quota": {
+        "aiDayWarn": "Usaste {used} de tus {limit} solicitudes de IA de hoy",
+        "aiDayReached": "Alcanzaste el límite de hoy de {limit} solicitudes de IA",
+        "aiWeekWarn": "Usaste {used} de tus {limit} solicitudes de IA de esta semana",
+        "aiWeekReached": "Alcanzaste el límite semanal de {limit} solicitudes de IA",
+        "aiCreditWarn": "Usaste el {percent}% de tu crédito de IA",
+        "aiCreditReached": "Se agotó tu crédito de IA",
+        "storageWarn": "Usas el {percent}% de tu almacenamiento",
+        "storageReached": "Tu almacenamiento está lleno: las cargas nuevas están en pausa"
+      },
+      "publicChat": {
+        "capReached": "El chat público alcanzó su tope diario y está en pausa hasta mañana",
+        "quotaReached": "El chat externo usó su cuota mensual y está en pausa"
+      },
+      "link": {
+        "expiring": "El enlace de acceso «{name}» vence en {days} días",
+        "expired": "El enlace de acceso «{name}» venció"
+      }
+    }
   }
 }

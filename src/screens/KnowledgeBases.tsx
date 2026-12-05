@@ -4,6 +4,7 @@ import { Button } from '@doctiling/ui/atoms/button';
 import { BrandMark } from '../components/BrandMark';
 import { HomeComposer } from '../components/HomeComposer';
 import { IconButton } from '../components/IconButton';
+import { InboxButton } from '../components/Inbox';
 import { InstallButton } from '../components/InstallButton';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { IosInstallHint } from '../components/IosInstallHint';
@@ -172,6 +173,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           <IconButton label={t('kb.refresh')} onClick={() => void load()} disabled={loading}>
             <RefreshCw className={loading ? 'animate-spin' : ''} strokeWidth={1.75} />
           </IconButton>
+          <InboxButton />
           <IconButton label={t('app.openSettings')} onClick={() => navigate(paths.settings())}>
             <SettingsIcon strokeWidth={1.75} />
           </IconButton>
