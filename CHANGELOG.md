@@ -2,6 +2,11 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.21.1 — avisos en primer plano
+
+- Una notificación que llega con el chat abierto (alerta o recordatorio del agente, job, límite) aparece al frente:
+  un aviso con su mensaje y el botón de acción, no solo el contador de la campana.
+
 ## 0.21.0 — notificaciones en el chat (doctiling-web ≥ spec 095)
 
 - **Campana con contador** en la lista de bases (y en la conversación en el teléfono): abre las notificaciones de la

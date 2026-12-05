@@ -109,4 +109,22 @@ describe('InboxButton (web spec 095)', () => {
     const { container } = renderApp(<InboxButton />, { host: { api: { realtimeUrl: () => '' } as never } });
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('what arrives after the chat opened shows up front with its action', async () => {
+    const fresh = { ...alert, id: 'a2', createdAt: new Date(Date.now() + 1000).toISOString() };
+    routes([fresh, job]);
+    renderApp(<InboxButton />);
+    act(() => es.last().signal({ kind: 'notification', email: 'ana@tenant.test', unread: 1 }));
+    expect(await screen.findByText('Contracts expire this week: Acme and Beta expire on Friday.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Review contracts' }));
+    expect(window.location.pathname).toBe('/es/chat/kb/kb1/doc/d9');
+  });
+
+  it('older notifications loaded later are not announced', async () => {
+    routes();
+    renderApp(<InboxButton />);
+    act(() => es.last().signal({ kind: 'notification', email: 'ana@tenant.test', unread: 1 }));
+    await screen.findByRole('button', { name: 'Notifications (1 unread)' });
+    expect(screen.queryByText(/Acme and Beta expire on Friday/)).not.toBeInTheDocument();
+  });
 });
