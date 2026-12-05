@@ -3,7 +3,7 @@ import { Download, Loader2, MonitorSmartphone, PlusSquare, Share } from 'lucide-
 import { Button } from '@doctiling/ui/atoms/button';
 import { BrandMark } from './BrandMark';
 import { useLanguage } from '../i18n/use-language';
-import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
+import { isIos, isMobileDevice, isStandalone, useInstallPrompt } from '../lib/install';
 
 /** How long the browser gets to offer installing before the screen admits it cannot. */
 export const PROMPT_WAIT_MS = 3000;
@@ -18,15 +18,17 @@ function continuedThisSession(): boolean {
 }
 
 /**
- * Web spec 045 FR-025 amendment 2026-12-05: outside the installed mode the chat asks to be installed, on a
- * phone and on a desktop, before anything else. The way on in the browser shows only when the browser cannot
- * install (no install offer, not iOS) or after installing, for this browser session.
+ * Web spec 045 FR-025 amendment 2026-12-05: outside the installed mode, on a phone or a tablet, the chat asks to
+ * be installed before anything else. The way on in the browser shows only when the browser cannot install (no
+ * install offer, not iOS) or after installing, for this browser session. On a desktop it never blocks (owner
+ * 2026-12-05: there the chat is opened from the studio); the base list keeps its "Install" button as an offer.
  */
 export function InstallGate({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
   const prompt = useInstallPrompt();
   const [standalone] = React.useState(isStandalone);
   const [ios] = React.useState(() => isIos());
+  const [mobile] = React.useState(() => isMobileDevice());
   const [passed, setPassed] = React.useState(continuedThisSession);
   const [waited, setWaited] = React.useState(false);
   const [installing, setInstalling] = React.useState(false);
@@ -43,7 +45,7 @@ export function InstallGate({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  if (standalone || passed) return <>{children}</>;
+  if (standalone || passed || !mobile) return <>{children}</>;
 
   const install = async () => {
     if (!prompt || busy.current) return;
