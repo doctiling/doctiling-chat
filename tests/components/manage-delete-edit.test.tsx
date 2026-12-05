@@ -1,0 +1,159 @@
+// Web spec 045 FR-011 amendment 2026-12-05: delete a base (owner, double confirmation), delete and edit a document,
+// empty the inbox, create a base from a search that matched nothing.
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DeleteKnowledgeBaseSheet } from '../../src/components/DeleteKnowledgeBaseSheet';
+import { DocumentEditor } from '../../src/components/DocumentEditor';
+import { HomeComposer } from '../../src/components/HomeComposer';
+import { InboxButton } from '../../src/components/Inbox';
+import { resetRealtime } from '../../src/lib/realtime';
+import { SourceSheet } from '../../src/screens/SourceSheet';
+import { stubEventSource } from '../helpers/event-source';
+import { json, mockFetch, on, renderApp } from '../helpers/render';
+
+vi.mock('../../src/lib/push', () => ({ shouldOfferPush: vi.fn(async () => false), enablePush: vi.fn() }));
+
+beforeEach(() => {
+  stubEventSource();
+  window.history.replaceState(null, '', '/es/chat/kb/kb1');
+});
+afterEach(() => resetRealtime());
+
+describe('DeleteKnowledgeBaseSheet', () => {
+  it('warns first, then asks for the exact name before deleting, and leaves for the base list', async () => {
+    const { calls } = mockFetch([{ match: on('DELETE', '/api/chat/knowledge-bases/kb1'), respond: () => json({ ok: true, retentionDays: 15 }) }]);
+    const user = userEvent.setup();
+    renderApp(<DeleteKnowledgeBaseSheet kbId="kb1" kbName="Recetario" open onOpenChange={() => {}} />);
+    expect(screen.getByTestId('delete-kb-warning')).toHaveTextContent('trash');
+    await user.click(screen.getByTestId('delete-kb-continue'));
+    const confirm = screen.getByTestId('delete-kb-confirm');
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByTestId('delete-kb-name'), 'Recetari');
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByTestId('delete-kb-name'), 'o');
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    await waitFor(() => expect(calls.filter((c) => c.init.method === 'DELETE')).toHaveLength(1));
+    await waitFor(() => expect(window.location.pathname).toBe('/es/chat/kb'));
+    expect(await screen.findByText(/restore it from the studio for 15 days/)).toBeInTheDocument();
+  });
+
+  it('shows the server refusal and stays', async () => {
+    mockFetch([{ match: on('DELETE', '/api/chat/knowledge-bases/kb1'), respond: () => json({ error: 'forbidden_owner' }, 403) }]);
+    const user = userEvent.setup();
+    renderApp(<DeleteKnowledgeBaseSheet kbId="kb1" kbName="R" open onOpenChange={() => {}} />, { language: 'es' });
+    await user.click(screen.getByTestId('delete-kb-continue'));
+    await user.type(screen.getByTestId('delete-kb-name'), 'R');
+    await user.click(screen.getByTestId('delete-kb-confirm'));
+    expect(await screen.findByText('Solo el dueño de esta base puede eliminarla.')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/es/chat/kb/kb1');
+  });
+});
+
+const doc = { id: 'd1', title: 'Pan', type: 'text', markdown: '# Pan', updatedAt: null };
+
+describe('SourceSheet — edit and delete', () => {
+  it('offers neither to a reader', async () => {
+    mockFetch([{ match: on('GET', /\/documents\/d1$/), respond: () => json(doc) }]);
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} />);
+    await screen.findByRole('heading', { name: 'Pan', level: 1 });
+    expect(screen.queryByTestId('source-edit')).toBeNull();
+    expect(screen.queryByTestId('source-delete')).toBeNull();
+  });
+
+  it('deletes after a confirmation and closes', async () => {
+    const { calls } = mockFetch([
+      { match: on('GET', /\/documents\/d1$/), respond: () => json(doc) },
+      { match: on('DELETE', /\/documents\/d1$/), respond: () => json({ ok: true, retentionDays: 15 }) },
+    ]);
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={onClose} canWrite />);
+    await user.click(await screen.findByTestId('source-delete'));
+    expect(calls.some((c) => c.init.method === 'DELETE')).toBe(false);
+    await user.click(screen.getByTestId('source-delete-yes'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(calls.filter((c) => c.init.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('offers edit only for a text document', async () => {
+    mockFetch([{ match: on('GET', /\/documents\/d1$/), respond: () => json({ ...doc, type: 'database' }) }]);
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
+    await screen.findByTestId('source-delete');
+    expect(screen.queryByTestId('source-edit')).toBeNull();
+  });
+});
+
+describe('DocumentEditor', () => {
+  it('opens the Markdown full screen and saves it with the version it read', async () => {
+    const { calls } = mockFetch([
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 1, changed: 1 }) },
+    ]);
+    const onOpenChange = vi.fn();
+    const onSaved = vi.fn();
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={onOpenChange} onSaved={onSaved} />);
+    const text = await screen.findByTestId('editor-text');
+    expect(screen.getByTestId('editor-save')).toBeDisabled();
+    fireEvent.change(text, { target: { value: '# Pan\n\nCon sal.' } });
+    fireEvent.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const put = calls.find((c) => c.init.method === 'PUT')!;
+    expect(JSON.parse(String(put.init.body))).toEqual({ markdown: '# Pan\n\nCon sal.', version: 'v1' });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('a conflict keeps the text and offers to reload', async () => {
+    mockFetch([
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ error: 'conflict' }, 409) },
+    ]);
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />);
+    fireEvent.change(await screen.findByTestId('editor-text'), { target: { value: 'mío' } });
+    fireEvent.click(screen.getByTestId('editor-save'));
+    expect(await screen.findByTestId('editor-error')).toHaveTextContent(/changed while you were editing/);
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    expect(screen.getByTestId('editor-text')).toHaveValue('mío');
+  });
+
+  it('closing with unsaved changes asks first', async () => {
+    mockFetch([{ match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) }]);
+    const onOpenChange = vi.fn();
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={onOpenChange} />);
+    fireEvent.change(await screen.findByTestId('editor-text'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('editor-discard-yes'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('InboxButton — delete all', () => {
+  it('empties the inbox after a confirmation', async () => {
+    const item = { id: 'n1', kind: 'agent.alert', titleKey: 't', params: { title: 'Hola' }, links: [], knowledgeBaseId: null, createdAt: new Date().toISOString(), read: true };
+    const { calls } = mockFetch([
+      { match: on('GET', '/api/chat/me/notifications'), respond: () => json({ items: [item], unread: 0 }) },
+      { match: on('POST', '/api/chat/me/notifications'), respond: () => json({ unread: 0 }) },
+    ]);
+    renderApp(<InboxButton />);
+    fireEvent.click(screen.getByTestId('inbox-open'));
+    fireEvent.click(await screen.findByTestId('inbox-clear-all'));
+    expect(calls.some((c) => c.init.method === 'POST')).toBe(false);
+    fireEvent.click(screen.getByTestId('inbox-clear-yes'));
+    await waitFor(() => expect(calls.some((c) => c.init.method === 'POST')).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.init.method === 'POST')!.init.body))).toEqual({ action: 'dismiss', all: true });
+    expect(await screen.findByText('Nothing new.')).toBeInTheDocument();
+  });
+});
+
+describe('HomeComposer — create from a search', () => {
+  it('offers to create a base named as the search when nothing matches', async () => {
+    mockFetch([{ match: on('GET', /\/documents$/), respond: () => json({ items: [] }) }]);
+    renderApp(<HomeComposer items={[{ id: 'kb1', name: 'Recetario', description: null, role: 'owner', documentCount: 0, updatedAt: 0, hasPending: false, isRunning: false }]} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'habla' } });
+    fireEvent.click(await screen.findByTestId('home-create-kb'));
+    const form = await screen.findByTestId('new-kb-form');
+    expect(form.querySelector('input')).toHaveValue('habla');
+  });
+});

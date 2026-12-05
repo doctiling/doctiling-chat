@@ -21,6 +21,8 @@ export const HOST: Required<Omit<ChatAppProps, 'renderCode' | 'publicChat'>> = {
   studioHref: '/es/kb',
   signOutHref: '/es/auth/signout',
   version: '0.2.0-test',
+  // The install screen has its own tests (tests/components/InstallGate.test.tsx); the rest test the app behind it.
+  requireInstall: false,
 };
 
 /** The two viewports the chat distinguishes (Tailwind `md` = 768 px). Default in tests: mobile (tests/setup.ts). */

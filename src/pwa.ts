@@ -14,7 +14,7 @@ const COPY = {
     description: "Ask your organisation's knowledge bases from your phone.",
     offlineTitle: 'No connection',
     offlineLead: 'Doctiling Chat needs a connection to your organisation.',
-    offlineBody: 'Nothing is stored on this device, so there is nothing to show while offline.',
+    offlineBody: 'Open it once with a connection and it will show what you last saw while offline.',
     retry: 'Retry',
     shortcutAsk: 'Ask',
     shortcutSearch: 'Search',
@@ -24,7 +24,7 @@ const COPY = {
     description: 'Pregunta a las bases de conocimiento de tu organización desde el teléfono.',
     offlineTitle: 'Sin conexión',
     offlineLead: 'Doctiling Chat necesita conexión con tu organización.',
-    offlineBody: 'Nada se guarda en este dispositivo, así que no hay nada que mostrar sin red.',
+    offlineBody: 'Ábrelo una vez con conexión y, sin red, mostrará lo último que viste.',
     retry: 'Reintentar',
     shortcutAsk: 'Preguntar',
     shortcutSearch: 'Buscar',
@@ -122,13 +122,22 @@ export type ServiceWorkerOptions = {
 
 const js = (v: unknown) => JSON.stringify(v);
 
+/** Header the worker adds to an API answer served from its copy while offline: the page shows the offline notice. */
+export const OFFLINE_COPY_HEADER = 'x-doctiling-offline-copy';
+/** Message the page posts at sign-out: the worker forgets every API answer it kept. */
+export const CLEAR_DATA_MESSAGE = 'CLEAR_DATA';
+
 /**
- * Source of the service worker. Rules (FR-023, FR-024): navigations inside the
- * scope are network-first and fall back to the offline page; `/api/*`, any
- * non-GET and any request carrying `Authorization` are never intercepted nor
- * cached (business data never lives on the device; the session cookie travels
- * only to the network); versioned static assets are cache-first; a new worker
- * waits until the page posts SKIP_WAITING — no skipWaiting on install.
+ * Source of the service worker. Rules (FR-023 as amended 2026-12-05, FR-024):
+ * navigations inside the scope are network-first, kept per path, and offline fall
+ * back to the kept page, then the chat's start page, then the offline page; reads
+ * of the chat API (`GET /api/chat/*`, no stream, no `Authorization`) are
+ * network-first and kept so the chat shows what it last saw while offline,
+ * flagged with OFFLINE_COPY_HEADER; that copy is dropped on a 401, on
+ * CLEAR_DATA (sign-out) and per URL on 403/404. Any other `/api/*`, any non-GET
+ * and any request with `Authorization` are never intercepted nor cached.
+ * Versioned static assets are cache-first; a new worker waits until the page
+ * posts SKIP_WAITING — no skipWaiting on install.
  */
 export function serviceWorkerSource({ scope, offlineUrl, version, precache = [], staticPrefixes, notificationIcon = '/chat/icons/icon-192.png' }: ServiceWorkerOptions): string {
   const scoped = ensureSlash(scope);
@@ -139,6 +148,9 @@ const VERSION = ${js(version)};
 const SCOPE = ${js(scoped)};
 const SHELL_CACHE = 'doctiling-chat-shell-' + VERSION;
 const ASSET_CACHE = 'doctiling-chat-assets-' + VERSION;
+const DATA_CACHE = 'doctiling-chat-data';
+const OFFLINE_COPY_HEADER = ${js(OFFLINE_COPY_HEADER)};
+const START_URL = SCOPE.slice(0, -1);
 const OFFLINE_URL = ${js(offlineUrl)};
 const SHELL = ${js(shell)};
 const STATIC_PREFIXES = ${js(prefixes)};
@@ -150,6 +162,15 @@ function neverCache(request, url) {
   if (url.pathname.startsWith('/api/')) return true;
   if (url.pathname.endsWith('/sw.js')) return true;
   return false;
+}
+
+// Reads the chat shows while offline. Never the agent (a stream), the push subscription or anything outside /api/chat/.
+function isDataRead(request, url) {
+  if (request.method !== 'GET') return false;
+  if (request.headers && request.headers.has && request.headers.has('authorization')) return false;
+  if (!url.pathname.startsWith('/api/chat/')) return false;
+  if (url.pathname.endsWith('/agent') || url.pathname.endsWith('/me/push')) return false;
+  return true;
 }
 
 function isStaticAsset(url) {
@@ -177,24 +198,55 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('doctiling-chat-') && k !== SHELL_CACHE && k !== ASSET_CACHE).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('doctiling-chat-') && k !== SHELL_CACHE && k !== ASSET_CACHE && k !== DATA_CACHE).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === ${js(CLEAR_DATA_MESSAGE)}) event.waitUntil(caches.delete(DATA_CACHE));
 });
 
+const sameOriginOk = (res) => res && res.ok && (res.type === 'basic' || res.type === 'default');
+const pageKey = (url) => url.origin + url.pathname;
+
 async function networkFirstNavigation(request) {
+  const url = new URL(request.url);
+  const cache = await caches.open(SHELL_CACHE);
   try {
-    return await fetch(request);
+    const res = await fetch(request);
+    if (sameOriginOk(res)) cache.put(pageKey(url), res.clone()).catch(() => {});
+    return res;
   } catch {
-    const cache = await caches.open(SHELL_CACHE);
+    // The chat routes on the client: any kept page of it, or its start page, opens the app offline.
+    const kept = (await cache.match(pageKey(url))) || (await cache.match(START_URL));
+    if (kept) return kept;
     const offline = await cache.match(OFFLINE_URL);
     if (offline) return offline;
     return new Response('offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }
+}
+
+async function networkFirstData(request) {
+  const cache = await caches.open(DATA_CACHE);
+  let res;
+  try {
+    res = await fetch(request);
+  } catch (error) {
+    const hit = await cache.match(request);
+    if (!hit) throw error;
+    const headers = new Headers(hit.headers);
+    headers.set(OFFLINE_COPY_HEADER, '1');
+    return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
+  }
+  // Signed out (or another person): nothing of the previous session stays on the device.
+  if (res.status === 401) await caches.delete(DATA_CACHE);
+  else if (res.status === 403 || res.status === 404) await cache.delete(request);
+  else if (sameOriginOk(res)) await cache.put(request, res.clone()).catch(() => {});
+  return res;
 }
 
 async function cacheFirstAsset(request) {
@@ -276,6 +328,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  if (isDataRead(request, url)) {
+    event.respondWith(networkFirstData(request));
+    return;
+  }
   if (neverCache(request, url)) return; // falls through to the network, no respondWith
   if (request.mode === 'navigate') {
     // Only the chat's own pages get the offline fallback; the studio is not this worker's business.

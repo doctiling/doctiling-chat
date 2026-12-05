@@ -79,7 +79,7 @@ export function Welcome() {
       <div className="scroll-area px-5 pt-8 md:px-10 xl:px-14">
         <WelcomeIntro />
       </div>
-      <div className="px-3 pb-5 pt-2 md:px-10 xl:px-14">
+      <div className="px-3 pb-5 pt-2 md:px-10 xl:px-14" data-tour="home-composer">
         <HomeComposer items={items} className="mx-auto max-w-6xl" />
       </div>
     </section>

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpen, ChevronRight, Hourglass, Layers, Loader2, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { BookOpen, ChevronRight, Hourglass, LayoutDashboard, Layers, Loader2, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { BrandMark } from '../components/BrandMark';
 import { HomeComposer } from '../components/HomeComposer';
@@ -9,11 +9,13 @@ import { InstallButton } from '../components/InstallButton';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { IosInstallHint } from '../components/IosInstallHint';
 import { NewKnowledgeBaseSheet } from '../components/NewKnowledgeBaseSheet';
+import { Tour } from '../components/Tour';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { setPendingBadge } from '../lib/badge';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
+import { onKbsChanged } from '../lib/kbs-changed';
 import { navigate } from '../lib/router';
 import { useRealtime } from '../lib/realtime';
 import { WelcomeIntro } from './Welcome';
@@ -39,7 +41,7 @@ type Props = {
 
 export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
   const { t } = useLanguage();
-  const { api, paths } = useChat();
+  const { api, paths, studioHref } = useChat();
   const [items, setItems] = React.useState<KnowledgeBaseItem[] | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
@@ -77,7 +79,11 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
       if (document.visibilityState === 'visible') void load();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    const off = onKbsChanged(() => void load());
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      off();
+    };
   }, [load]);
 
   // Spec 072: the open base's document count follows its changes (an agent deletion, a new document),
@@ -164,7 +170,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           <BrandMark className="h-8 w-8 shrink-0" />
         </a>
         <div className="flex shrink-0 items-center">
-          <IconButton label={t('kb.create.open')} onClick={() => setCreating(true)} data-testid="new-kb">
+          <IconButton label={t('kb.create.open')} onClick={() => setCreating(true)} data-testid="new-kb" data-tour="new-kb">
             <Plus strokeWidth={1.75} />
           </IconButton>
           <IconButton label={grouped ? t('kb.ungroup') : t('kb.group')} onClick={toggleGrouped} aria-pressed={grouped}>
@@ -174,7 +180,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
             <RefreshCw className={loading ? 'animate-spin' : ''} strokeWidth={1.75} />
           </IconButton>
           <InboxButton />
-          <IconButton label={t('app.openSettings')} onClick={() => navigate(paths.settings())}>
+          <IconButton label={t('app.openSettings')} onClick={() => navigate(paths.settings())} data-tour="settings">
             <SettingsIcon strokeWidth={1.75} />
           </IconButton>
         </div>
@@ -220,7 +226,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           </section>
         )}
         {items && items.length > 0 && (
-          <div ref={listRef} onKeyDown={onListKeyDown}>
+          <div ref={listRef} onKeyDown={onListKeyDown} data-tour="kb-list">
             {!sidebar && (
               <h2 className="border-y border-border px-4 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t('home.yourBases')}</h2>
             )}
@@ -249,11 +255,27 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
       {/* Mounted once the list is in: the first frame of a desktop is the phone shell, and the composer
           consumes the launch URL (?mode=, share) when it mounts. */}
       {!sidebar && items && (
-        <div className="safe-bottom border-t border-border bg-background px-3 pt-2">
+        <div className="safe-bottom border-t border-border bg-background px-3 pt-2" data-tour="home-composer">
           <HomeComposer items={items} />
         </div>
       )}
-      <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} onCreated={() => void load()} />
+      {/* Owner 2026-12-05: on a desktop the studio is one click away, at the foot of the list, in the same window. */}
+      {sidebar && (
+        <div className="border-t border-border p-2">
+          <a
+            href={studioHref}
+            onClick={() => setPrefs({ entry: 'studio' })}
+            data-testid="sidebar-go-to-studio"
+            data-tour="go-to-studio"
+            className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <LayoutDashboard className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {t('settings.goToStudio')}
+          </a>
+        </div>
+      )}
+      <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} />
+      {items && <Tour id="home" />}
     </Root>
   );
 }

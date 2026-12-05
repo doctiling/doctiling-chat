@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpenText, ChevronRight, KeyRound, Loader2, MessageCircle, MessagesSquare, ScrollText } from 'lucide-react';
+import { BookOpenText, ChevronRight, KeyRound, Loader2, MessageCircle, MessagesSquare, ScrollText, Trash2 } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
@@ -11,17 +11,20 @@ import { navigate } from '../lib/router';
 import { SYSTEM_PROMPT_MAX } from './NewKnowledgeBaseSheet';
 import { McpTokensSheet } from './McpTokensSheet';
 import { ChatSettingsSheet } from './ChatSettingsSheet';
+import { DeleteKnowledgeBaseSheet } from './DeleteKnowledgeBaseSheet';
 
 type Props = {
   kbId: string;
   /** What the server decided about the person on this base; null until the session loads. */
   role: SessionAccess['role'] | undefined;
   links: { wiki?: string; publicChat?: string };
+  /** The base's name: the owner types it to confirm a deletion. */
+  kbName?: string;
 };
 
-type ItemProps = { icon: React.ElementType; label: string; hint?: string; onSelect: () => void; testId: string };
+type ItemProps = { icon: React.ElementType; label: string; hint?: string; onSelect: () => void; testId: string; danger?: boolean };
 
-function MenuItem({ icon: Icon, label, hint, onSelect, testId }: ItemProps) {
+function MenuItem({ icon: Icon, label, hint, onSelect, testId, danger = false }: ItemProps) {
   return (
     <li>
       <button
@@ -30,9 +33,9 @@ function MenuItem({ icon: Icon, label, hint, onSelect, testId }: ItemProps) {
         data-testid={testId}
         className="flex min-h-[52px] w-full items-center gap-3 px-1 py-2 text-left hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <Icon className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+        <Icon className={`h-5 w-5 shrink-0 ${danger ? 'text-destructive' : 'text-muted-foreground'}`} strokeWidth={1.75} aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{label}</span>
+          <span className={`block font-medium ${danger ? 'text-destructive' : ''}`}>{label}</span>
           {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
@@ -47,11 +50,11 @@ function MenuItem({ icon: Icon, label, hint, onSelect, testId }: ItemProps) {
  * never sends people to the studio and back (owner 2026-12-03; only Settings' "Go to studio" leaves it).
  * Showing the manager items is a view choice; the server still refuses anyone else (403).
  */
-export function KbMenuSheet({ open, onOpenChange, kbId, role, links }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function KbMenuSheet({ open, onOpenChange, kbId, role, links, kbName }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useLanguage();
   const { api, paths } = useChat();
-  const [editing, setEditing] = React.useState<null | 'prompt' | 'mcp' | 'chat'>(null);
-  const setPanel = (panel: 'prompt' | 'mcp' | 'chat') => (o: boolean) => setEditing(o ? panel : null);
+  const [editing, setEditing] = React.useState<null | 'prompt' | 'mcp' | 'chat' | 'delete'>(null);
+  const setPanel = (panel: 'prompt' | 'mcp' | 'chat' | 'delete') => (o: boolean) => setEditing(o ? panel : null);
   const manages = role === 'owner' || role === 'admin';
   // Owner 2026-12-03: published pages open inside the chat (another window strands the installed app).
   const openPublished = (kind: 'wiki' | 'chat') => navigate(paths.published(kbId, kind));
@@ -83,11 +86,23 @@ export function KbMenuSheet({ open, onOpenChange, kbId, role, links }: Props & {
               onSelect={then(() => setEditing('chat'))}
             />
           )}
+          {/* Spec 045 FR-011 amendment 2026-12-05: only the owner; the server still decides (403). */}
+          {role === 'owner' && kbName && api.deleteKnowledgeBase && (
+            <MenuItem
+              icon={Trash2}
+              label={t('kb.menu.delete')}
+              hint={t('kb.menu.deleteHint')}
+              testId="menu-delete-kb"
+              danger
+              onSelect={then(() => setEditing('delete'))}
+            />
+          )}
         </ul>
       </Sheet>
       <SystemPromptSheet kbId={kbId} open={editing === 'prompt'} onOpenChange={setPanel('prompt')} />
       <McpTokensSheet kbId={kbId} open={editing === 'mcp'} onOpenChange={setPanel('mcp')} />
       <ChatSettingsSheet kbId={kbId} open={editing === 'chat'} onOpenChange={setPanel('chat')} />
+      {kbName && <DeleteKnowledgeBaseSheet kbId={kbId} kbName={kbName} open={editing === 'delete'} onOpenChange={setPanel('delete')} />}
     </>
   );
 }

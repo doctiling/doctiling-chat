@@ -2,6 +2,8 @@
 // offer "Update", and only then post SKIP_WAITING. The reload keeps the route
 // and the studio session, so the person stays on the same base.
 
+import { CLEAR_DATA_MESSAGE } from '../pwa';
+
 export type UpdateHandle = { apply: () => void };
 
 type Options = {
@@ -38,5 +40,15 @@ export async function registerServiceWorker({ onUpdate, url, scope }: Options): 
     return reg;
   } catch {
     return null;
+  }
+}
+
+/** Sign-out (FR-023 amended 2026-12-05): nothing of the session's API answers stays on the device. */
+export async function clearOfflineData(): Promise<void> {
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: CLEAR_DATA_MESSAGE });
+    if (typeof caches !== 'undefined') await caches.delete('doctiling-chat-data');
+  } catch {
+    /* no worker, no cache: nothing kept */
   }
 }

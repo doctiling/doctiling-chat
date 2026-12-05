@@ -39,6 +39,7 @@ import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { navigate } from '../lib/router';
 import { Documents } from './Documents';
 import { SourceSheet } from './SourceSheet';
+import { Tour } from '../components/Tour';
 
 type Props = {
   kbId: string;
@@ -363,7 +364,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           </SimpleTooltip>
         )}
         {!publicMode && (
-          <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined}>
+          <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined} data-tour="documents">
             <Files strokeWidth={1.75} />
           </IconButton>
         )}
@@ -380,7 +381,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         {!publicMode && <InboxButton className="md:hidden" />}
         {/* The rest about the base (published links, its instructions, MCP tokens, chat settings) lives behind ⋮. */}
         {!publicMode && (
-          <IconButton label={t('kb.menu.open')} onClick={() => setMenuOpen(true)} data-testid="kb-menu-open">
+          <IconButton label={t('kb.menu.open')} onClick={() => setMenuOpen(true)} data-testid="kb-menu-open" data-tour="kb-menu">
             <MoreVertical strokeWidth={1.75} />
           </IconButton>
         )}
@@ -388,7 +389,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       {publicMode && (
         <ShareSheet open={sharing} onOpenChange={setSharing} url={typeof window === 'undefined' ? '' : window.location.pathname} name={resolvedName ?? t('kb.title')} />
       )}
-      {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} />}
+      {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} kbName={resolvedName} />}
       <OfflineBanner onRetry={() => void load()} />
       {!publicMode && expired && (
         <p role="note" data-testid="conversation-expired" className="border-b border-border bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
@@ -504,6 +505,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           )
         }
       />
+      {!publicMode && loaded && <Tour id="conversation" after="home" />}
       <Sheet open={clearOpen} onOpenChange={setClearOpen} heading={t('conversation.clearConfirm.title')} description={t('conversation.clearConfirm.body')}>
         <div className="grid grid-cols-2 gap-2 pt-2">
           <Button variant="outline" size="lg" className="px-4" onClick={() => setClearOpen(false)}>
@@ -523,6 +525,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           docId={docId ?? null}
           onClose={() => navigate(paths.conversation(kbId), { replace: true })}
           onBack={publicMode ? undefined : () => navigate(paths.documents(kbId))}
+          canWrite={!publicMode && access?.canWrite === true}
         />
       )}
       </div>

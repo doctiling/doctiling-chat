@@ -3,6 +3,9 @@
 // studio's sign-in with a return URL; a bare 404 on /api/chat/* means the chat
 // is not enabled for this tenant. NDJSON streams are read line by line.
 
+import { OFFLINE_COPY_HEADER } from '../pwa';
+import { reportApiAnswer } from './online';
+
 export type ApiErrorBody = { error: string; messageKey?: string };
 
 export class ApiError extends Error {
@@ -297,6 +300,10 @@ export type NotificationView = {
   read: boolean;
 };
 
+/** A text document's Markdown for the manual editor; `version` goes back with the save (409 'conflict' if it moved). */
+export type DocumentMarkdown = { title: string; markdown: string; version: string };
+export type Trashed = { ok: true; retentionDays: number };
+
 export type PushSubscriptionJson = { endpoint: string; keys: { p256dh: string; auth: string } };
 
 export type ChatApi = {
@@ -320,6 +327,13 @@ export type ChatApi = {
   /** NDJSON stream of GenerateEvent, ending in Saved or Error. */
   generateDocument: (kbId: string, body: GenerateBody, signal: AbortSignal) => Promise<Response>;
   indexDocuments: (kbId: string, documentIds: string[]) => Promise<IndexResult[]>;
+  /** Web spec 045 FR-011 amendment 2026-12-05: to the trash, with the studio's rule. Absent in the public chat. */
+  deleteDocument?: (kbId: string, docId: string) => Promise<Trashed>;
+  /** The base to the trash with its documents; owner only (403 'forbidden_owner'). Absent in the public chat. */
+  deleteKnowledgeBase?: (kbId: string) => Promise<Trashed>;
+  /** Manual edit of a text document, whole (409 'not_text' for tables and graphs). Absent in the public chat. */
+  documentMarkdown?: (kbId: string, docId: string) => Promise<DocumentMarkdown>;
+  saveDocumentMarkdown?: (kbId: string, docId: string, markdown: string, version: string) => Promise<{ version: string }>;
   /** Web spec 045 FR-011 amendment 2026-12-03: a new base with a name and a system prompt (the rest by default). Absent in the public chat. */
   createKnowledgeBase?: (input: { name: string; systemPrompt?: string }) => Promise<{ id: string; name: string }>;
   /** The base's system prompt, for whoever manages it (403 otherwise). Absent in the public chat. */
@@ -367,6 +381,7 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
       if ((e as Error)?.name === 'AbortError') throw new ApiError(0, 'aborted');
       throw new ApiError(0, 'network');
     }
+    reportApiAnswer(res.headers?.get?.(OFFLINE_COPY_HEADER) === '1');
     if (res.ok) return res;
     const body = await parseError(res);
     if (res.status === 401) {
@@ -418,6 +433,11 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
       apiFetch(`${kb(kbId)}/documents/generate`, { method: 'POST', body: JSON.stringify(body), signal }),
     indexDocuments: async (kbId, documentIds) =>
       (await apiJson<{ results: IndexResult[] }>(`${kb(kbId)}/documents/index`, { method: 'POST', body: JSON.stringify({ documentIds }) })).results,
+    deleteDocument: (kbId, docId) => apiJson<Trashed>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}`, { method: 'DELETE' }),
+    deleteKnowledgeBase: (kbId) => apiJson<Trashed>(kb(kbId), { method: 'DELETE' }),
+    documentMarkdown: (kbId, docId) => apiJson<DocumentMarkdown>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/content`),
+    saveDocumentMarkdown: (kbId, docId, markdown, version) =>
+      apiJson<{ version: string }>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/content`, { method: 'PUT', body: JSON.stringify({ markdown, version }) }),
     createKnowledgeBase: async (input) =>
       (await apiJson<{ knowledgeBase: { id: string; name: string } }>('/api/chat/knowledge-bases', { method: 'POST', body: JSON.stringify(input) })).knowledgeBase,
     systemPrompt: async (kbId) => (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`)).systemPrompt,

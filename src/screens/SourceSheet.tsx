@@ -1,5 +1,9 @@
 import * as React from 'react';
-import { ArrowLeft, Maximize2, Minimize2, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
+import { DocumentEditor } from '../components/DocumentEditor';
+import { useToast } from '../components/Toast';
+import { hasKey } from '../i18n';
 import { IconButton } from '../components/IconButton';
 import { ListenControls } from '../components/ListenControls';
 import { Markdown } from '../components/Markdown';
@@ -19,15 +23,31 @@ type Props = {
   onClose: () => void;
   /** Back to the documents of the base (desktop: the list panel; phone: the Documents screen). */
   onBack?: () => void;
+  /**
+   * The person may write in this base (session access): the reader offers edit and delete. A view choice —
+   * the server applies the studio's rule per document (403).
+   */
+  canWrite?: boolean;
 };
 
 // FR-016: the cited source in reading mode, inside the app. 403 → permission
 // notice (the document may be private to someone else). On a phone it is a
 // bottom sheet (dialog); from md it is a side panel next to the conversation
 // (role=complementary), so the answer and its source are read together.
-export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
+export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: Props) {
   const { t, language } = useLanguage();
   const { api } = useChat();
+  const { push } = useToast();
+  const [editing, setEditing] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const deleteGuard = React.useRef(false);
+  React.useEffect(() => {
+    setEditing(false);
+    setConfirmDelete(false);
+    setDeleteError(null);
+  }, [docId]);
   const desktop = useIsDesktop();
   const panelRef = React.useRef<HTMLElement>(null);
   const { width, setWidth, expanded, toggleExpanded, watch } = usePanelWidth(panelRef);
@@ -118,6 +138,75 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
     };
   }, [api, kbId, docId, version]);
 
+  const canEdit = canWrite && doc?.type === 'text' && !!api.documentMarkdown;
+  const canDelete = canWrite && !!doc && !!api.deleteDocument;
+
+  // Spec 045 FR-011 amendment 2026-12-05: to the trash after a confirmation; the server decides (403).
+  const remove = async () => {
+    if (!doc || !docId || deleteGuard.current || !api.deleteDocument) return;
+    deleteGuard.current = true;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const { retentionDays } = await api.deleteDocument(kbId, docId);
+      setConfirmDelete(false);
+      push({ message: t('sourceSheet.deleted', { title: doc.title, days: retentionDays }) });
+      onClose();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return;
+      const key = `sourceSheet.deleteErrors.${e instanceof ApiError ? e.code : 'unknown'}`;
+      setDeleteError(hasKey(language, key) ? t(key) : t('sourceSheet.deleteErrors.unknown'));
+    } finally {
+      deleteGuard.current = false;
+      setDeleting(false);
+    }
+  };
+
+  const actions = (canEdit || canDelete) && (
+    <>
+      {canEdit && (
+        <IconButton label={t('sourceSheet.edit')} onClick={() => setEditing(true)} data-testid="source-edit">
+          <Pencil strokeWidth={1.75} />
+        </IconButton>
+      )}
+      {canDelete && (
+        <IconButton label={t('sourceSheet.delete')} onClick={() => setConfirmDelete(true)} data-testid="source-delete">
+          <Trash2 strokeWidth={1.75} />
+        </IconButton>
+      )}
+    </>
+  );
+
+  const extras = docId ? (
+    <>
+      {canEdit && <DocumentEditor kbId={kbId} docId={docId} open={editing} onOpenChange={setEditing} onSaved={() => setVersion((v) => v + 1)} />}
+      <Sheet
+        open={confirmDelete}
+        onOpenChange={(o) => !deleting && setConfirmDelete(o)}
+        heading={t('sourceSheet.deleteConfirm.title', { title: doc?.title ?? '' })}
+        description={t('sourceSheet.deleteConfirm.body')}
+        modal={deleting}
+      >
+        <div className="grid gap-2 pt-2" data-testid="source-delete-confirm">
+          {deleteError && (
+            <p role="alert" className="text-sm text-destructive">
+              {deleteError}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="lg" className="px-4" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+              {t('app.cancel')}
+            </Button>
+            <Button variant="destructive" size="lg" className="px-4" disabled={deleting} aria-busy={deleting || undefined} onClick={() => void remove()} data-testid="source-delete-yes">
+              {deleting ? <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <Trash2 strokeWidth={1.75} aria-hidden="true" />}
+              {t('sourceSheet.deleteConfirm.confirm')}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+    </>
+  ) : null;
+
   const subtitle = doc
     ? doc.updatedAt
       ? `${t(`sourceSheet.type.${doc.type}`)} · ${new Date(doc.updatedAt).toLocaleDateString(language === 'es' ? 'es' : 'en')}`
@@ -182,6 +271,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
             </div>
           </div>
           <div className="flex shrink-0 items-center">
+            {actions}
             <IconButton
               label={t(expanded ? 'sourceSheet.shrink' : 'sourceSheet.expand')}
               onClick={toggleExpanded}
@@ -196,12 +286,15 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
           </div>
         </div>
         <div className="scroll-area px-4 py-4">{body}</div>
+        {extras}
       </aside>
     );
   }
 
   return (
+    <>
     <Sheet open={!!docId} onOpenChange={(o) => !o && onClose()} heading={doc?.title ?? t('sourceSheet.title')} description={subtitle}>
+      {actions && <div className="-mt-1 mb-1 flex justify-end gap-1" data-testid="source-actions">{actions}</div>}
       {onBack && (
         <button
           type="button"
@@ -215,5 +308,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack }: Props) {
       )}
       {body}
     </Sheet>
+    {extras}
+    </>
   );
 }
