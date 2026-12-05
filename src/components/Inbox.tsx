@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Bell, BellRing, CheckCheck, X } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { IconButton } from './IconButton';
 import { Sheet } from './Sheet';
@@ -34,6 +34,7 @@ export function InboxButton({ className = '' }: { className?: string }) {
   const [failed, setFailed] = React.useState(false);
   const [offerPush, setOfferPush] = React.useState(false);
   const [enabling, setEnabling] = React.useState(false);
+  const [confirmClear, setConfirmClear] = React.useState(false);
   const busy = React.useRef(false);
   // What arrives after the chat opened shows up front (a toast with its action), not only on the bell.
   const seen = React.useRef(new Set<string>());
@@ -63,7 +64,7 @@ export function InboxButton({ className = '' }: { className?: string }) {
     setBadge,
   );
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) return setConfirmClear(false);
     void load();
     void shouldOfferPush(basePath).then(setOfferPush);
   }, [open, load, basePath]);
@@ -107,6 +108,14 @@ export function InboxButton({ className = '' }: { className?: string }) {
     update('dismiss', { ids: [id] });
   };
 
+  // Owner 2026-12-05: empty the inbox in one go, after a confirmation.
+  const dismissAll = () => {
+    setItems([]);
+    setConfirmClear(false);
+    update('dismiss', { all: true });
+    toast.push({ message: t('inbox.clearedAll') });
+  };
+
   const markAll = () => {
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
     update('read', { all: true });
@@ -143,7 +152,7 @@ export function InboxButton({ className = '' }: { className?: string }) {
 
   return (
     <>
-      <span className={`relative inline-flex ${className}`}>
+      <span className={`relative inline-flex ${className}`} data-tour="inbox">
         <IconButton label={label} onClick={() => setOpen(true)} data-testid="inbox-open">
           <Bell strokeWidth={1.75} />
         </IconButton>
@@ -164,13 +173,33 @@ export function InboxButton({ className = '' }: { className?: string }) {
               {t('inbox.push.enable')}
             </Button>
           )}
-          {unread > 0 && (
-            <div className="flex justify-end">
-              <Button variant="ghost" size="sm" className="min-h-[44px]" onClick={markAll}>
-                <CheckCheck className="mr-2 h-4 w-4" strokeWidth={1.75} />
-                {t('inbox.markAllRead')}
-              </Button>
+          {confirmClear ? (
+            <div role="alert" className="grid gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3" data-testid="inbox-clear-confirm">
+              <p className="text-sm">{t('inbox.clearConfirm', { count: items.length })}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="min-h-[44px]" onClick={() => setConfirmClear(false)}>
+                  {t('app.cancel')}
+                </Button>
+                <Button variant="destructive" className="min-h-[44px]" onClick={dismissAll} data-testid="inbox-clear-yes">
+                  {t('inbox.clearAll')}
+                </Button>
+              </div>
             </div>
+          ) : (
+            items.length > 0 && (
+              <div className="flex flex-wrap justify-end gap-1">
+                {unread > 0 && (
+                  <Button variant="ghost" size="sm" className="min-h-[44px]" onClick={markAll}>
+                    <CheckCheck className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                    {t('inbox.markAllRead')}
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" className="min-h-[44px] text-destructive hover:text-destructive" onClick={() => setConfirmClear(true)} data-testid="inbox-clear-all">
+                  <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                  {t('inbox.clearAll')}
+                </Button>
+              </div>
+            )
           )}
           {failed && items.length === 0 ? (
             <p role="alert" className="text-sm text-destructive">{t('inbox.loadFailed')}</p>

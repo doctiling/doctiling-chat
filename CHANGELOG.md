@@ -2,6 +2,22 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.22.0 — gestionar desde el chat, instalar y sin conexión (doctiling-web ≥ 0.104.0)
+
+- **Crear una base desde la búsqueda**: si nada coincide, «Crear la base «…»» abre el formulario con ese nombre.
+- **Eliminar la base** (solo el dueño), en el menú ⋮: advertencia de lo que pasa y, después, escribir el nombre de
+  la base para confirmar. Va a la papelera con sus documentos.
+- **Eliminar un documento** desde su lectura, con confirmación (a la papelera), y **editarlo a mano** en Markdown en
+  una ventana completa, con vista previa; si el documento cambió mientras se editaba, se avisa y se recarga.
+- **Eliminar todas las notificaciones**, con confirmación.
+- **Escritorio**: «Ir al estudio» al pie de la lista de bases, en la misma ventana.
+- **Recorrido** del chat (inicio y conversación), una vez por dispositivo; «Ver el recorrido» en Ajustes.
+- **Instalar primero** (prop `requireInstall`): fuera del modo instalado una pantalla pide instalar el chat
+  (botón del navegador o pasos en iOS); solo deja seguir en el navegador si este no puede instalar.
+- **Sin conexión** (constitución 2.1.0): el service worker guarda lo último leído (bases, documentos,
+  conversaciones, notificaciones) y lo muestra sin red con el aviso de sin conexión; la app abre sin red desde la
+  página guardada. La copia se borra al cerrar sesión y ante un 401.
+
 ## 0.21.1 — avisos en primer plano
 
 - Una notificación que llega con el chat abierto (alerta o recordatorio del agente, job, límite) aparece al frente:

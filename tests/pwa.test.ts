@@ -3,7 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightColors } from '@doctiling/brand';
-import { APPLE_STARTUP_IMAGES, appleStartupImages, appleTouchIcon, manifestFor, offlineHtml, serviceWorkerSource } from '../src/pwa';
+import { APPLE_STARTUP_IMAGES, CLEAR_DATA_MESSAGE, OFFLINE_COPY_HEADER, appleStartupImages, appleTouchIcon, manifestFor, offlineHtml, serviceWorkerSource } from '../src/pwa';
 
 const root = path.resolve(__dirname, '..');
 
@@ -94,6 +94,10 @@ class FakeCache {
     const key = typeof req === 'string' ? new URL(req, ORIGIN).pathname : new URL(req.url).pathname;
     this.store.set(key, res);
   }
+  async delete(req: Request | string) {
+    const key = typeof req === 'string' ? new URL(req, ORIGIN).pathname : new URL(req.url).pathname;
+    return this.store.delete(key);
+  }
 }
 
 // In a real worker, `new Request('/x')` resolves against the scope's location; Node's needs an absolute URL.
@@ -122,6 +126,7 @@ function makeScope(source = serviceWorkerSource(SW_OPTS)) {
     },
     Request: ScopedRequest,
     Response,
+    Headers,
     URL,
     Promise,
     console,
@@ -188,11 +193,21 @@ describe('serviceWorkerSource (T070)', () => {
     expect(scope.skipWaiting).toHaveBeenCalledTimes(1);
   });
 
-  it('a navigation inside the scope is network-first and falls back to the offline page without network (TS-398)', async () => {
-    const { dispatch } = makeScope();
+  it('a navigation inside the scope is network-first; offline it opens the kept page, then the start page, then the offline page (FR-023 amended 2026-12-05)', async () => {
+    const { dispatch } = makeScope(serviceWorkerSource({ ...SW_OPTS, precache: ['/es/chat'] }));
     await dispatch('install');
     const online = await dispatch('fetch', { request: req('/es/chat/kb/abc', { mode: 'navigate' }) });
     expect(await online!.text()).toBe('net:/es/chat/kb/abc');
+    network.mockImplementation(async () => Promise.reject(new TypeError('offline')));
+    const kept = await dispatch('fetch', { request: req('/es/chat/kb/abc', { mode: 'navigate' }) });
+    expect(await kept!.text()).toBe('net:/es/chat/kb/abc');
+    const start = await dispatch('fetch', { request: req('/es/chat/settings', { mode: 'navigate' }) });
+    expect(await start!.text()).toBe('net:/es/chat');
+  });
+
+  it('offline with nothing kept, a navigation gets the offline page', async () => {
+    const { dispatch } = makeScope();
+    await dispatch('install');
     network.mockImplementation(async () => Promise.reject(new TypeError('offline')));
     const offline = await dispatch('fetch', { request: req('/es/chat/kb/abc', { mode: 'navigate' }) });
     expect(await offline!.text()).toBe('net:/es/chat/offline.html');
@@ -204,14 +219,17 @@ describe('serviceWorkerSource (T070)', () => {
     expect(await dispatch('fetch', { request: req('/es/chatty', { mode: 'navigate' }) })).toBeNull();
   });
 
-  it('never intercepts /api/*, non-GET or a request with Authorization, so nothing of them is ever cached (TS-398)', async () => {
+  it('never intercepts other /api/*, the agent stream, non-GET or a request with Authorization, so nothing of them is ever cached', async () => {
     const { caches, dispatch } = makeScope();
     await dispatch('install');
     const before = [...caches.values()].flatMap((c) => [...c.store.keys()]);
     for (const r of [
-      req('/api/chat/me'),
-      req('/api/chat/knowledge-bases/kb/session'),
       req('/api/auth/session'),
+      req('/api/realtime?kb=kb'),
+      req('/api/me/timezone'),
+      req('/api/chat/me', { headers: { Authorization: 'Bearer x' } }),
+      req('/api/chat/knowledge-bases/kb/session/clear', { method: 'POST' }),
+      req('/api/chat/knowledge-bases/kb/documents/d', { method: 'DELETE' }),
       req('/_next/static/chunks/app.js', { headers: { Authorization: 'Bearer x' } }),
       req('/api/chat/knowledge-bases/kb/agent', { method: 'POST', body: '{}' }),
       req('/es/chat/sw.js'),
@@ -222,6 +240,37 @@ describe('serviceWorkerSource (T070)', () => {
     const after = [...caches.values()].flatMap((c) => [...c.store.keys()]);
     expect(after).toEqual(before);
     expect(after.some((k) => k.startsWith('/api/'))).toBe(false);
+  });
+
+  it('reads of the chat API are network-first and kept; offline they come from the copy, flagged (FR-023 amended 2026-12-05)', async () => {
+    const { caches, dispatch } = makeScope();
+    const online = await dispatch('fetch', { request: req('/api/chat/knowledge-bases') });
+    expect(await online!.text()).toBe('net:/api/chat/knowledge-bases');
+    expect(online!.headers.get(OFFLINE_COPY_HEADER)).toBeNull();
+    expect(caches.get('doctiling-chat-data')!.store.has('/api/chat/knowledge-bases')).toBe(true);
+    network.mockImplementation(async () => Promise.reject(new TypeError('offline')));
+    const offline = await dispatch('fetch', { request: req('/api/chat/knowledge-bases') });
+    expect(await offline!.text()).toBe('net:/api/chat/knowledge-bases');
+    expect(offline!.headers.get(OFFLINE_COPY_HEADER)).toBe('1');
+    await expect(dispatch('fetch', { request: req('/api/chat/knowledge-bases/kb/session') })).rejects.toThrow('offline');
+  });
+
+  it('forgets the copy on a 401 and at sign-out, and a URL on 403/404; the copy survives a new version', async () => {
+    const { scope, caches, dispatch } = makeScope();
+    await dispatch('fetch', { request: req('/api/chat/knowledge-bases') });
+    await dispatch('fetch', { request: req('/api/chat/knowledge-bases/kb/documents/d') });
+    network.mockImplementationOnce(async () => new Response('{}', { status: 404 }));
+    await dispatch('fetch', { request: req('/api/chat/knowledge-bases/kb/documents/d') });
+    expect([...caches.get('doctiling-chat-data')!.store.keys()]).toEqual(['/api/chat/knowledge-bases']);
+    await dispatch('activate');
+    expect(caches.has('doctiling-chat-data')).toBe(true);
+    network.mockImplementationOnce(async () => new Response('{}', { status: 401 }));
+    await dispatch('fetch', { request: req('/api/chat/me') });
+    expect(caches.has('doctiling-chat-data')).toBe(false);
+    await dispatch('fetch', { request: req('/api/chat/me') });
+    await dispatch('message', { data: { type: CLEAR_DATA_MESSAGE } });
+    expect(caches.has('doctiling-chat-data')).toBe(false);
+    expect(scope.skipWaiting).not.toHaveBeenCalled();
   });
 
   it('cross-origin requests are left alone', async () => {

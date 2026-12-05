@@ -1,7 +1,7 @@
 // Local storage of the chat: preferences only (last opened base, iOS hint
-// dismissed, list grouping). There is no token — the studio session cookie is the session —
-// and nothing of business (conversations, bases, documents) is ever stored on
-// the device. Every access is wrapped: private mode, blocked storage and old
+// dismissed, list grouping, tour seen). There is no token — the studio session cookie is the session —
+// and nothing of business is stored here: the offline copy of what the person read lives in the
+// service worker's cache (FR-023 amended 2026-12-05), dropped at sign-out. Every access is wrapped: private mode, blocked storage and old
 // browsers must never crash the app.
 
 export const PREFS_KEY = 'doctiling-chat:prefs';
@@ -15,6 +15,8 @@ export type Prefs = {
   voiceReplies?: boolean;
   /** Where a phone should land: the chat (default) or the studio. The studio reads it on the same origin. */
   entry?: 'chat' | 'studio';
+  /** Chat tours finished or skipped on this device (`home`, `conversation`); Settings starts them again. */
+  toursDone?: string[];
 };
 
 function localGet<T>(key: string): T | null {

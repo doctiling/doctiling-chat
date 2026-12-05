@@ -163,6 +163,7 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
 
   return (
     <form
+      data-tour="composer"
       className="safe-bottom border-t border-border bg-background px-3 pt-2"
       onSubmit={(e) => {
         e.preventDefault();

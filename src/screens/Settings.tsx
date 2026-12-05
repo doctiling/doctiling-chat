@@ -1,15 +1,17 @@
 import * as React from 'react';
-import { ArrowLeft, Download, LayoutDashboard, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
+import { ArrowLeft, Compass, Download, LayoutDashboard, LogOut, Moon, MonitorSmartphone, Sun } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { IconButton } from '../components/IconButton';
 import { InstallButton } from '../components/InstallButton';
+import { restartTours } from '../components/Tour';
 import { isIos, isStandalone, useInstallPrompt } from '../lib/install';
 import { LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type MeView, type TimezoneView } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { navigate } from '../lib/router';
+import { clearOfflineData } from '../lib/sw-register';
 import { useSpeech } from '../lib/speech';
 import { getPrefs, setPrefs } from '../lib/storage';
 import { getThemePreference, setThemePreference, THEME_PREFERENCES, type ThemePreference } from '../lib/theme';
@@ -208,6 +210,7 @@ function InstallSection() {
 export function Settings() {
   const { t, language } = useLanguage();
   const { api, paths, basePath, signOutHref, studioHref, version } = useChat();
+  const signingOut = React.useRef(false);
   const [me, setMe] = React.useState<MeView | null>(null);
   const [error, setError] = React.useState(false);
 
@@ -294,6 +297,19 @@ export function Settings() {
         <InstallSection />
 
         <div className="mt-6 grid gap-3">
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            data-testid="restart-tour"
+            onClick={() => {
+              navigate(paths.kbs());
+              restartTours();
+            }}
+          >
+            <Compass strokeWidth={1.75} aria-hidden="true" />
+            {t('settings.tour')}
+          </Button>
           <Button asChild variant="outline" size="lg" className="w-full">
             <a href={studioHref} onClick={() => setPrefs({ entry: 'studio' })} data-testid="go-to-studio">
               <LayoutDashboard strokeWidth={1.75} aria-hidden="true" />
@@ -302,7 +318,19 @@ export function Settings() {
           </Button>
           {/* A form POST, not a link: the host signs out on the server, where clearing the session
               cookie cannot be undone by a session refresh still in flight (web, device test 2026-12-03). */}
-          <form method="post" action={signOutHref} data-testid="sign-out-form">
+          <form
+            method="post"
+            action={signOutHref}
+            data-testid="sign-out-form"
+            onSubmit={(e) => {
+              // The offline copy goes first, then the host signs out (FR-023 amended 2026-12-05).
+              if (signingOut.current) return;
+              e.preventDefault();
+              signingOut.current = true;
+              const form = e.currentTarget;
+              void clearOfflineData().finally(() => form.submit());
+            }}
+          >
             <SimpleTooltip label={t('settings.signOutHint')}>
               <Button type="submit" variant="destructive" size="lg" className="w-full" data-testid="sign-out">
                 <LogOut strokeWidth={1.75} aria-hidden="true" />

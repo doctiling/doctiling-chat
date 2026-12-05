@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { InstallGate } from './components/InstallGate';
 import { ToastProvider } from './components/Toast';
 import { UpdateToast } from './components/UpdateToast';
 import type { Language } from './i18n';
@@ -53,6 +54,11 @@ export type ChatAppProps = {
    * returns a fresh human-check token per question (the host owns the captcha).
    */
   publicChat?: { slug: string; getHumanToken?: () => Promise<string | undefined> };
+  /**
+   * Web spec 045 FR-025 amendment 2026-12-05: outside the installed mode, ask to install before anything
+   * else (phone and desktop). Never in the public chat.
+   */
+  requireInstall?: boolean;
 };
 
 // FR-022: the shell follows the visual viewport so the composer stays above
@@ -121,7 +127,7 @@ function Router({ basePath }: { basePath: string }) {
   }
 }
 
-export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref, signOutHref, version = 'dev', renderCode, publicChat }: ChatAppProps) {
+export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref, signOutHref, version = 'dev', renderCode, publicChat, requireInstall = false }: ChatAppProps) {
   const base = basePath.replace(/\/+$/, '') || '/';
   const [disabled, setDisabled] = React.useState(false);
   const publicSlug = publicChat?.slug;
@@ -161,7 +167,13 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
                 <NotEnabled />
               ) : (
                 <>
-                  <Router basePath={base} />
+                  {requireInstall ? (
+                    <InstallGate>
+                      <Router basePath={base} />
+                    </InstallGate>
+                  ) : (
+                    <Router basePath={base} />
+                  )}
                   <UpdateToast />
                 </>
               )}

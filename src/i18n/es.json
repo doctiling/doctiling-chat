@@ -61,7 +61,27 @@
       "mcp": "Tokens MCP",
       "mcpHint": "Conecta otros asistentes a esta base",
       "chatSettings": "Configuración del chat",
-      "chatSettingsHint": "Instrucciones del chat, herramientas y reglas"
+      "chatSettingsHint": "Instrucciones del chat, herramientas y reglas",
+      "delete": "Eliminar la base",
+      "deleteHint": "Va a la papelera con sus documentos"
+    },
+    "delete": {
+      "title": "¿Eliminar «{name}»?",
+      "warning": "Esta acción afecta a todas las personas que usan la base.",
+      "consequences": {
+        "documents": "La base y todos sus documentos van a la papelera.",
+        "access": "Nadie podrá consultarla: dejan de funcionar su chat, su wiki publicada, su chat público y sus tokens MCP.",
+        "trash": "El dueño puede restaurarla desde la papelera del estudio hasta que se cumpla el plazo de retención; después se borra para siempre."
+      },
+      "continue": "Entiendo, continuar",
+      "typeName": "Para confirmar, escribe el nombre de la base: {name}",
+      "confirm": "Eliminar la base",
+      "done": "«{name}» está en la papelera. Puedes restaurarla desde el estudio durante {days} días.",
+      "errors": {
+        "forbidden_owner": "Solo el dueño de esta base puede eliminarla.",
+        "network": "Sin conexión. Inténtalo de nuevo cuando vuelva la red.",
+        "unknown": "No se pudo eliminar la base. Inténtalo de nuevo."
+      }
     }
   },
   "conversation": {
@@ -199,7 +219,20 @@
     "backToDocuments": "Volver a documentos",
     "expand": "Ampliar el documento",
     "shrink": "Reducir el documento",
-    "resize": "Arrastra para cambiar el ancho del documento"
+    "resize": "Arrastra para cambiar el ancho del documento",
+    "edit": "Editar a mano",
+    "delete": "Eliminar el documento",
+    "deleted": "«{title}» está en la papelera. Puedes restaurarlo desde el estudio durante {days} días.",
+    "deleteConfirm": {
+      "title": "¿Eliminar «{title}»?",
+      "body": "El documento va a la papelera y deja de estar en la base. Se puede restaurar desde el estudio durante el plazo de retención.",
+      "confirm": "Eliminar"
+    },
+    "deleteErrors": {
+      "forbidden": "No tienes permiso para eliminar este documento.",
+      "network": "Sin conexión. Inténtalo de nuevo cuando vuelva la red.",
+      "unknown": "No se pudo eliminar el documento. Inténtalo de nuevo."
+    }
   },
   "settings": {
     "title": "Ajustes",
@@ -244,13 +277,14 @@
       "saveFailed": "No se pudo guardar tu zona horaria. Inténtalo de nuevo.",
       "hint": "Las fechas y horas del chat y del estudio se muestran en esta zona."
     },
-    "goToStudio": "Ir al estudio"
+    "goToStudio": "Ir al estudio",
+    "tour": "Ver el recorrido"
   },
   "offline": {
-    "banner": "Sin conexión. No se muestra nada desde una copia local.",
+    "banner": "Sin conexión. Ves lo último guardado; para escribir hace falta red.",
     "retry": "Reintentar",
     "title": "Sin conexión",
-    "body": "Doctiling Chat necesita conexión con tu organización. Nada se guarda en este dispositivo, así que no hay nada que mostrar sin red."
+    "body": "Doctiling Chat necesita conexión con tu organización. Ábrelo una vez con conexión y, sin red, mostrará lo último que viste."
   },
   "pwa": {
     "install": "Instalar",
@@ -417,7 +451,8 @@
       "hint": "Por nombre de base y título de documento · ⌘K desde cualquier lugar",
       "results": "Resultados",
       "base": "Base",
-      "noMatch": "Nada coincide con «{query}»."
+      "noMatch": "Nada coincide con «{query}».",
+      "createBase": "Crear la base «{name}»"
     },
     "ask": {
       "tab": "Preguntar",
@@ -653,6 +688,95 @@
       "link": {
         "expiring": "El enlace de acceso «{name}» vence en {days} días",
         "expired": "El enlace de acceso «{name}» venció"
+      }
+    },
+    "clearAll": "Eliminar todas",
+    "clearConfirm": "¿Eliminar las {count} notificaciones? No se pueden recuperar.",
+    "clearedAll": "Notificaciones eliminadas."
+  },
+  "editor": {
+    "title": "Editar documento",
+    "label": "Texto del documento en Markdown",
+    "edit": "Volver a editar",
+    "preview": "Vista previa",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Cambios guardados.",
+    "discardQuestion": "Tienes cambios sin guardar. ¿Descartarlos?",
+    "keepEditing": "Seguir editando",
+    "discard": "Descartar",
+    "reload": "Recargar",
+    "errors": {
+      "conflict": "El documento cambió mientras lo editabas. Recárgalo y vuelve a aplicar tus cambios.",
+      "not_text": "Aquí solo se pueden editar documentos de texto.",
+      "forbidden": "No tienes permiso para editar este documento.",
+      "empty": "El documento no puede quedar vacío.",
+      "network": "Sin conexión. Tus cambios siguen aquí; guarda cuando vuelva la red.",
+      "unknown": "No se pudo guardar. Inténtalo de nuevo."
+    }
+  },
+  "install": {
+    "title": "Instala Doctiling Chat",
+    "body": "El chat funciona como una app: instálalo para usarlo.",
+    "doneTitle": "¡Listo!",
+    "doneBody": "Abre Doctiling Chat desde tu pantalla de inicio o tu escritorio.",
+    "benefits": {
+      "offline": "Funciona sin conexión con lo último que viste.",
+      "notifications": "Recibe avisos y recordatorios al instante.",
+      "fullscreen": "Pantalla completa y acceso desde tu inicio."
+    },
+    "ios": {
+      "share": "Toca Compartir en la barra del navegador.",
+      "add": "Elige «Añadir a pantalla de inicio».",
+      "open": "Abre Doctiling Chat desde tu pantalla de inicio."
+    },
+    "unsupported": "Este navegador no permite instalar la app. Usa Chrome o Edge para instalarla; si ya la instalaste, ábrela desde tu pantalla de inicio o tu escritorio.",
+    "continue": "Continuar en el navegador"
+  },
+  "tour": {
+    "progress": "Paso {step} de {total}",
+    "skip": "Omitir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Terminar",
+    "home": {
+      "kb-list": {
+        "title": "Tus bases de conocimiento",
+        "body": "Cada base reúne documentos y un agente que responde con ellos. Toca una para conversar."
+      },
+      "home-composer": {
+        "title": "Busca o pregunta",
+        "body": "Busca bases y documentos por su nombre, o haz una pregunta a la base que elijas. Si no existe, puedes crearla desde aquí."
+      },
+      "new-kb": {
+        "title": "Crea una base",
+        "body": "Dale un nombre y, si quieres, instrucciones para su agente."
+      },
+      "inbox": {
+        "title": "Notificaciones",
+        "body": "Avisos, recordatorios y trabajos terminados. Puedes eliminarlas una a una o todas."
+      },
+      "settings": {
+        "title": "Ajustes",
+        "body": "Tema, voz, zona horaria, instalación y este recorrido."
+      },
+      "go-to-studio": {
+        "title": "Ir al estudio",
+        "body": "Para lo que el chat no hace —miembros, compartir, la papelera— abre el estudio en esta misma ventana."
+      }
+    },
+    "conversation": {
+      "composer": {
+        "title": "Pregunta",
+        "body": "Escribe tu pregunta; con @ acotas la respuesta a documentos concretos. El agente cita sus fuentes."
+      },
+      "documents": {
+        "title": "Documentos",
+        "body": "Abre la lista de documentos de la base. Desde un documento puedes editarlo a mano o eliminarlo."
+      },
+      "kb-menu": {
+        "title": "Opciones de la base",
+        "body": "Wiki, chat público, instrucciones del agente, tokens MCP, configuración del chat y eliminar la base."
       }
     }
   }

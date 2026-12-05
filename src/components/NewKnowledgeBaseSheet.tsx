@@ -6,6 +6,7 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { announceKbsChanged } from '../lib/kbs-changed';
 import { navigate } from '../lib/router';
 import { setPrefs } from '../lib/storage';
 
@@ -25,7 +26,10 @@ export function NewKnowledgeBaseSheet({
   open,
   onOpenChange,
   onCreated,
+  initialName = '',
 }: {
+  /** Prefilled name (the home's search that matched nothing). */
+  initialName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The list reloads so the new base shows next to the open conversation (desktop sidebar). */
@@ -40,11 +44,14 @@ export function NewKnowledgeBaseSheet({
   const trimmed = name.trim();
 
   React.useEffect(() => {
-    if (open) return;
+    if (open) {
+      setName(initialName.slice(0, NAME_MAX));
+      return;
+    }
     setName('');
     setSystemPrompt('');
     setError(null);
-  }, [open]);
+  }, [open, initialName]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +64,7 @@ export function NewKnowledgeBaseSheet({
       setPrefs({ lastKbId: kb.id });
       onOpenChange(false);
       onCreated?.();
+      announceKbsChanged();
       navigate(paths.conversation(kb.id));
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return;

@@ -24,6 +24,21 @@
   overscroll-behavior-y: none;
 }
 
+/* A window over the whole app (manual editor, install screen): the full width, above the keyboard, past the notch. */
+.fullscreen-panel {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  background: hsl(var(--background));
+  padding-top: env(safe-area-inset-top);
+  overscroll-behavior-y: none;
+}
+
 /* Desktop shell (≥ md, rendered by ChatApp when matchMedia says so): two columns
    filling the viewport; each column hosts a screen whose .app-shell then fills
    the column instead of the viewport. */

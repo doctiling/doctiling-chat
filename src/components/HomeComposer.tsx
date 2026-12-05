@@ -1,7 +1,9 @@
 import * as React from 'react';
-import { ArrowUp, BookOpen, ChevronDown, CornerDownLeft, MessageSquare, Search as SearchIcon } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronDown, CornerDownLeft, MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
 import { PromptComposer } from '@doctiling/ui/molecules/prompt-composer';
 import { DocTypeIcon } from './DocTypeIcon';
+import { NewKnowledgeBaseSheet } from './NewKnowledgeBaseSheet';
 import { useLanguage } from '../i18n/use-language';
 import type { DocumentListItem, KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
@@ -72,7 +74,8 @@ function useAllDocuments(items: KnowledgeBaseItem[], enabled: boolean) {
  */
 export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] | null; className?: string }) {
   const { t } = useLanguage();
-  const { paths } = useChat();
+  const { api, paths } = useChat();
+  const [creating, setCreating] = React.useState(false);
   // The hint speaks of a keyboard (Enter, ⌘K): a phone has neither, so it stays on the desktop.
   const desktop = useIsDesktop();
   // What the launch brought: a shortcut (`?mode=ask|search`) or the share sheet
@@ -153,6 +156,7 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
   const canSubmit = mode === 'search' ? results.length > 0 : query.length > 0 && !!selected;
 
   return (
+    <>
     <PromptComposer<HomeMode>
       className={className}
       value={text}
@@ -163,7 +167,18 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
       above={
         searching ? (
           <ul role="listbox" aria-label={t('home.search.results')} className="max-h-[40vh] overflow-y-auto border-b border-border py-1" data-testid="home-results">
-            {results.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">{t('home.search.noMatch', { query })}</li>}
+            {results.length === 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-muted-foreground" data-testid="home-no-match">
+                <span className="min-w-0">{t('home.search.noMatch', { query })}</span>
+                {/* Owner 2026-12-05: nothing found → offer to create a base with that name. */}
+                {api.createKnowledgeBase && (
+                  <Button variant="outline" size="sm" className="min-h-[44px]" onClick={() => setCreating(true)} data-testid="home-create-kb">
+                    <Plus strokeWidth={1.75} aria-hidden="true" />
+                    <span className="max-w-[16rem] truncate">{t('home.search.createBase', { name: query })}</span>
+                  </Button>
+                )}
+              </li>
+            )}
             {results.map((r, i) => (
               <li key={r.kind === 'kb' ? `kb-${r.kb.id}` : `doc-${r.kb.id}-${r.doc.id}`} role="option" aria-selected={i === active}>
                 <button
@@ -220,5 +235,7 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
       onSubmit={submit}
       hint={desktop ? t(`home.${mode}.hint`) : undefined}
     />
+    <NewKnowledgeBaseSheet open={creating} onOpenChange={setCreating} initialName={query} />
+    </>
   );
 }

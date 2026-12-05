@@ -6,6 +6,8 @@ import * as React from 'react';
 type Listener = (online: boolean) => void;
 const listeners = new Set<Listener>();
 let forcedOffline = false;
+/** The last API answer came from the worker's offline copy: a screen's success does not mean online. */
+let lastWasCopy = false;
 
 function current(): boolean {
   if (forcedOffline) return false;
@@ -24,9 +26,18 @@ export function reportNetworkFailure() {
 }
 
 export function reportNetworkSuccess() {
-  if (!forcedOffline) return;
+  if (!forcedOffline || lastWasCopy) return;
   forcedOffline = false;
   emit();
+}
+
+/** Called by the API client on every answer: `copy` = served from the offline copy (FR-023 amended 2026-12-05). */
+export function reportApiAnswer(copy: boolean) {
+  lastWasCopy = copy;
+  if (copy && !forcedOffline) {
+    forcedOffline = true;
+    emit();
+  }
 }
 
 if (typeof window !== 'undefined') {

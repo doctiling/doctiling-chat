@@ -61,7 +61,27 @@
       "mcp": "MCP tokens",
       "mcpHint": "Connect other assistants to this base",
       "chatSettings": "Chat settings",
-      "chatSettingsHint": "Chat instructions, tools and rules"
+      "chatSettingsHint": "Chat instructions, tools and rules",
+      "delete": "Delete the base",
+      "deleteHint": "Moves it to the trash with its documents"
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "warning": "This affects everyone who uses the base.",
+      "consequences": {
+        "documents": "The base and all its documents go to the trash.",
+        "access": "Nobody can query it: its chat, published wiki, public chat and MCP tokens stop working.",
+        "trash": "The owner can restore it from the studio's trash until the retention period ends; then it is erased for good."
+      },
+      "continue": "I understand, continue",
+      "typeName": "To confirm, type the base's name: {name}",
+      "confirm": "Delete the base",
+      "done": "“{name}” is in the trash. You can restore it from the studio for {days} days.",
+      "errors": {
+        "forbidden_owner": "Only the owner of this base can delete it.",
+        "network": "No connection. Try again when you are back online.",
+        "unknown": "The base could not be deleted. Try again."
+      }
     }
   },
   "conversation": {
@@ -199,7 +219,20 @@
     "backToDocuments": "Back to documents",
     "expand": "Expand the document",
     "shrink": "Shrink the document",
-    "resize": "Drag to change the document width"
+    "resize": "Drag to change the document width",
+    "edit": "Edit by hand",
+    "delete": "Delete the document",
+    "deleted": "“{title}” is in the trash. You can restore it from the studio for {days} days.",
+    "deleteConfirm": {
+      "title": "Delete “{title}”?",
+      "body": "The document goes to the trash and leaves the base. It can be restored from the studio during the retention period.",
+      "confirm": "Delete"
+    },
+    "deleteErrors": {
+      "forbidden": "You do not have permission to delete this document.",
+      "network": "No connection. Try again when you are back online.",
+      "unknown": "The document could not be deleted. Try again."
+    }
   },
   "settings": {
     "title": "Settings",
@@ -244,13 +277,14 @@
       "saveFailed": "Your time zone could not be saved. Try again.",
       "hint": "Dates and times in the chat and the studio are shown in this zone."
     },
-    "goToStudio": "Go to the studio"
+    "goToStudio": "Go to the studio",
+    "tour": "Take the tour"
   },
   "offline": {
-    "banner": "You are offline. Nothing is served from a local copy.",
+    "banner": "You are offline. You see what was last saved; writing needs a connection.",
     "retry": "Retry",
     "title": "No connection",
-    "body": "Doctiling Chat needs a connection to your organisation. Nothing is stored on this device, so there is nothing to show while offline."
+    "body": "Doctiling Chat needs a connection to your organisation. Open it once online and, offline, it shows what you last saw."
   },
   "pwa": {
     "install": "Install",
@@ -417,7 +451,8 @@
       "hint": "By base name and document title · ⌘K from anywhere",
       "results": "Results",
       "base": "Base",
-      "noMatch": "Nothing matches \"{query}\"."
+      "noMatch": "Nothing matches \"{query}\".",
+      "createBase": "Create the base “{name}”"
     },
     "ask": {
       "tab": "Ask",
@@ -653,6 +688,95 @@
       "link": {
         "expiring": "The access link “{name}” expires in {days} days",
         "expired": "The access link “{name}” has expired"
+      }
+    },
+    "clearAll": "Delete all",
+    "clearConfirm": "Delete all {count} notifications? They cannot be recovered.",
+    "clearedAll": "Notifications deleted."
+  },
+  "editor": {
+    "title": "Edit document",
+    "label": "Document text in Markdown",
+    "edit": "Back to editing",
+    "preview": "Preview",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Changes saved.",
+    "discardQuestion": "You have unsaved changes. Discard them?",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "reload": "Reload",
+    "errors": {
+      "conflict": "The document changed while you were editing. Reload it and apply your changes again.",
+      "not_text": "Only text documents can be edited here.",
+      "forbidden": "You do not have permission to edit this document.",
+      "empty": "The document cannot be empty.",
+      "network": "No connection. Your changes are still here; save when you are back online.",
+      "unknown": "Could not save. Try again."
+    }
+  },
+  "install": {
+    "title": "Install Doctiling Chat",
+    "body": "The chat works as an app: install it to use it.",
+    "doneTitle": "All set!",
+    "doneBody": "Open Doctiling Chat from your home screen or your desktop.",
+    "benefits": {
+      "offline": "Works offline with what you last saw.",
+      "notifications": "Get alerts and reminders instantly.",
+      "fullscreen": "Full screen, one tap from your home screen."
+    },
+    "ios": {
+      "share": "Tap Share in the browser bar.",
+      "add": "Choose “Add to Home Screen”.",
+      "open": "Open Doctiling Chat from your home screen."
+    },
+    "unsupported": "This browser cannot install the app. Use Chrome or Edge to install it; if you already did, open it from your home screen or desktop.",
+    "continue": "Continue in the browser"
+  },
+  "tour": {
+    "progress": "Step {step} of {total}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Finish",
+    "home": {
+      "kb-list": {
+        "title": "Your knowledge bases",
+        "body": "Each base gathers documents and an agent that answers from them. Tap one to talk to it."
+      },
+      "home-composer": {
+        "title": "Search or ask",
+        "body": "Find bases and documents by name, or ask the base you pick. If it does not exist, you can create it from here."
+      },
+      "new-kb": {
+        "title": "Create a base",
+        "body": "Give it a name and, if you like, instructions for its agent."
+      },
+      "inbox": {
+        "title": "Notifications",
+        "body": "Alerts, reminders and finished jobs. Delete them one by one or all at once."
+      },
+      "settings": {
+        "title": "Settings",
+        "body": "Theme, voice, time zone, installing and this tour."
+      },
+      "go-to-studio": {
+        "title": "Go to the studio",
+        "body": "For what the chat does not do — members, sharing, the trash — open the studio in this same window."
+      }
+    },
+    "conversation": {
+      "composer": {
+        "title": "Ask",
+        "body": "Type your question; with @ you narrow the answer to specific documents. The agent cites its sources."
+      },
+      "documents": {
+        "title": "Documents",
+        "body": "Open the base's documents. From a document you can edit it by hand or delete it."
+      },
+      "kb-menu": {
+        "title": "Base options",
+        "body": "Wiki, public chat, agent instructions, MCP tokens, chat settings and deleting the base."
       }
     }
   }
