@@ -28,7 +28,7 @@ export type RealtimeListener = (event: RealtimeEvent) => void;
 /** A local write whose document is not known (a block, a collection): every open document refetches. */
 export const ANY_DOCUMENT = '*';
 
-type Channel = { url: string; listeners: Set<RealtimeListener>; source: EventSource | null; broken: boolean };
+type Channel = { url: string; listeners: Set<RealtimeListener>; source: EventSource | null; broken: boolean; hello: Set<(unread: number) => void> };
 
 const channels = new Map<string, Channel>();
 
@@ -54,6 +54,15 @@ function open(channel: Channel) {
     }
   });
   source.addEventListener('resync', () => dispatch(channel, { type: 'resync' }));
+  // Web spec 095: the first frame carries the person's unread count (the inbox badge without a request).
+  source.addEventListener('hello', (e) => {
+    try {
+      const unread = Number((JSON.parse((e as MessageEvent<string>).data) as { unread?: unknown }).unread);
+      if (Number.isFinite(unread)) for (const l of [...channel.hello]) l(unread);
+    } catch {
+      /* malformed frame: ignore */
+    }
+  });
   source.addEventListener('closed', () => {
     source.close();
     channel.source = null;
@@ -73,7 +82,7 @@ function open(channel: Channel) {
 function channelFor(url: string): Channel {
   let channel = channels.get(url);
   if (!channel) {
-    channel = { url, listeners: new Set(), source: null, broken: false };
+    channel = { url, listeners: new Set(), source: null, broken: false, hello: new Set() };
     channels.set(url, channel);
   }
   return channel;
@@ -81,14 +90,30 @@ function channelFor(url: string): Channel {
 
 /** Listen to the signals of `kbId`; the returned function unsubscribes (and closes the stream when idle). */
 export function subscribeRealtime(api: Pick<ChatApi, 'realtimeUrl'>, kbId: string, listener: RealtimeListener): () => void {
-  const url = api.realtimeUrl(kbId);
+  return subscribeRealtimeUrl(api.realtimeUrl(kbId), listener);
+}
+
+/** Web spec 095: the person's own channel (no base) — their `notification` signals and unread count. */
+export function usePersonalRealtime(api: Pick<ChatApi, 'personalRealtimeUrl'>, listener: RealtimeListener, onHello?: (unread: number) => void) {
+  const latest = React.useRef({ listener, onHello });
+  latest.current = { listener, onHello };
+  React.useEffect(() => {
+    const url = api.personalRealtimeUrl?.();
+    if (!url) return;
+    return subscribeRealtimeUrl(url, (e) => latest.current.listener(e), (n) => latest.current.onHello?.(n));
+  }, [api]);
+}
+
+function subscribeRealtimeUrl(url: string, listener: RealtimeListener, onHello?: (unread: number) => void): () => void {
   // No URL = no live updates for this host (a public chat visitor): nothing to open.
   if (!url) return () => {};
   const channel = channelFor(url);
   channel.listeners.add(listener);
+  if (onHello) channel.hello.add(onHello);
   if (channel.listeners.size === 1 && !channel.source) open(channel);
   return () => {
     channel.listeners.delete(listener);
+    if (onHello) channel.hello.delete(onHello);
     if (channel.listeners.size > 0) return;
     channel.source?.close();
     channels.delete(channel.url);

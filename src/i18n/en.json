@@ -611,5 +611,49 @@
     "chat": "Public chat",
     "back": "Back to the conversation",
     "missing": "This base has not published that."
+  },
+  "inbox": {
+    "open": "Notifications",
+    "openUnread": "Notifications ({count} unread)",
+    "title": "Notifications",
+    "empty": "Nothing new.",
+    "loadFailed": "The notifications couldn’t be loaded. It retries when the connection is back.",
+    "markAllRead": "Mark all as read",
+    "dismiss": "Remove from notifications",
+    "open_item": "Open",
+    "gone": "This no longer exists or you can no longer open it.",
+    "generic": "You have a new notification",
+    "push": {
+      "enable": "Turn on notifications on this device",
+      "enabled": "Notifications are on for this device.",
+      "denied": "Notifications are blocked: allow them in your browser’s site settings.",
+      "unavailable": "Notifications couldn’t be turned on on this device. Try again later."
+    },
+    "titles": {
+      "job": {
+        "completed": "{jobName} finished",
+        "completedWithFindings": "{jobName} finished with findings",
+        "failed": "{jobName} failed",
+        "suspended": "{jobName} was suspended and no longer runs"
+      },
+      "quota": {
+        "aiDayWarn": "You have used {used} of your {limit} AI requests for today",
+        "aiDayReached": "You reached today’s limit of {limit} AI requests",
+        "aiWeekWarn": "You have used {used} of your {limit} AI requests this week",
+        "aiWeekReached": "You reached this week’s limit of {limit} AI requests",
+        "aiCreditWarn": "You have used {percent}% of your AI credit",
+        "aiCreditReached": "Your AI credit is used up",
+        "storageWarn": "You are using {percent}% of your storage",
+        "storageReached": "Your storage is full: new uploads are paused"
+      },
+      "publicChat": {
+        "capReached": "The public chat reached its daily cap and is paused until tomorrow",
+        "quotaReached": "The external chat used its monthly quota and is paused"
+      },
+      "link": {
+        "expiring": "The access link “{name}” expires in {days} days",
+        "expired": "The access link “{name}” has expired"
+      }
+    }
   }
 }
