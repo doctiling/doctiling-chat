@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SpeechProvider } from '../../src/lib/speech';
 import { Settings, localeHref } from '../../src/screens/Settings';
@@ -119,6 +119,26 @@ describe('Settings — voice mode', () => {
     window.history.replaceState(null, '', '/en/chat/settings');
     renderChatApp({ basePath: '/en/chat', locale: 'en' });
     expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+    document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
+  });
+
+  // Owner report 2026-12-06: the installed phone app came up in English while the person had chosen Spanish elsewhere
+  // (that app keeps its own cookies). The account's choice wins, and a change is stored on the account.
+  it('[TS-483] the account language wins over this device, and a change is saved to the account', async () => {
+    document.cookie = 'NEXT_LOCALE=en; path=/';
+    window.history.replaceState(null, '', '/en/chat/settings');
+    const { calls } = mockFetch([
+      { match: on('GET', '/api/chat/me'), respond: () => json({ ...me, locale: 'es' }) },
+      { match: on('PUT', '/api/chat/me/locale'), respond: () => json({ locale: 'en' }) },
+    ]);
+    renderChatApp({ basePath: '/en/chat', locale: 'en' });
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+    expect(document.cookie).toMatch(/NEXT_LOCALE=es/);
+    fireEvent.click(screen.getByTestId('language-en'));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/api/chat/me/locale') && c.init.method === 'PUT')).toBe(true));
+    const put = calls.find((c) => c.url.endsWith('/api/chat/me/locale'))!;
+    expect(JSON.parse(String(put.init.body))).toEqual({ locale: 'en' });
     document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
   });
 });
