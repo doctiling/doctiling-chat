@@ -9,6 +9,7 @@ import { HomeComposer } from '../../src/components/HomeComposer';
 import { InboxButton } from '../../src/components/Inbox';
 import { resetRealtime } from '../../src/lib/realtime';
 import { SourceSheet } from '../../src/screens/SourceSheet';
+import { RenderEditorProvider, type ChatEditorProps } from '../../src/lib/render-editor';
 import { stubEventSource } from '../helpers/event-source';
 import { json, mockFetch, on, renderApp } from '../helpers/render';
 
@@ -174,6 +175,37 @@ describe('DocumentEditor', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const put = calls.find((c) => c.init.method === 'PUT')!;
     expect(JSON.parse(String(put.init.body)).markdown).toBe('## Masa\n\nHarina.\n\nSal al gusto.\n\n## Horno\n\n180 grados.');
+  });
+
+  it('[TS-482] with the host editor a tapped block is edited with it, in the chat language; the save sends what it wrote (owner 2026-12-06)', async () => {
+    const { calls } = mockFetch([
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: 'A\n\nB', version: 'v1', blocks: ['A', 'B'] }) },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 2, changed: 1 }) },
+    ]);
+    const seen: ChatEditorProps[] = [];
+    // Stands in for the studio's editor: the host lends it, the chat never imports it.
+    const hostEditor = (p: ChatEditorProps) => {
+      seen.push(p);
+      return (
+        <button type="button" data-testid="host-editor" onClick={() => p.onChange('**B** en negrita')}>
+          {p.value}
+        </button>
+      );
+    };
+    renderApp(
+      <RenderEditorProvider value={hostEditor}>
+        <DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />
+      </RenderEditorProvider>,
+      { language: 'es' },
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar el bloque 2' }));
+    const host = await screen.findByTestId('host-editor');
+    expect(screen.queryByTestId('block-text')).toBeNull(); // no raw Markdown field
+    expect(seen.at(-1)).toMatchObject({ value: 'B', language: 'es', label: 'Texto del bloque 2' });
+    fireEvent.click(host);
+    fireEvent.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.init.method === 'PUT')!.init.body)).markdown).toBe('A\n\n**B** en negrita');
   });
 
   it('removes a block', async () => {

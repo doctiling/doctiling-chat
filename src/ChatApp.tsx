@@ -17,6 +17,7 @@ import { PublicShell } from './screens/PublicShell';
 import { ChatProvider, type ChatContextValue } from './lib/chat-context';
 import { useIsDesktop } from './lib/media';
 import { RenderCodeProvider, type RenderCode } from './lib/render-code';
+import { RenderEditorProvider, type RenderEditor } from './lib/render-editor';
 import { SpeechProvider } from './lib/speech';
 import { getPrefs, setPrefs } from './lib/storage';
 import { makePaths, navigate, useRoute, type Route } from './lib/router';
@@ -52,6 +53,8 @@ export type ChatAppProps = {
   version?: string;
   /** Draws a fenced block that declares a language (e.g. a diagram); null keeps it as code. */
   renderCode?: RenderCode;
+  /** Edits one block of a text document with the host's editor (formatted text); absent = a plain text field. */
+  renderEditor?: RenderEditor;
   /**
    * Spec 074 (doctiling-web): a knowledge base's public chat — one base, no
    * session, the visitor's history kept in their browser. `getHumanToken`
@@ -148,7 +151,7 @@ function Router({ basePath }: { basePath: string }) {
   }
 }
 
-export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref, signOutHref, version = 'dev', renderCode, publicChat, requireInstall = false }: ChatAppProps) {
+export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref, signOutHref, version = 'dev', renderCode, renderEditor, publicChat, requireInstall = false }: ChatAppProps) {
   const base = basePath.replace(/\/+$/, '') || '/';
   const [disabled, setDisabled] = React.useState(false);
   // A visitor of a public chat keeps the link's language; a member's choice is the studio's cookie.
@@ -187,6 +190,7 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
     <ChatProvider value={value}>
       <LanguageProvider language={language} setLanguage={publicSlug ? undefined : setLanguage}>
         <RenderCodeProvider value={renderCode}>
+        <RenderEditorProvider value={renderEditor}>
           <SpeechProvider language={language}>
             <ToastProvider>
               {publicSlug ? (
@@ -207,6 +211,7 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
               )}
             </ToastProvider>
           </SpeechProvider>
+        </RenderEditorProvider>
         </RenderCodeProvider>
       </LanguageProvider>
     </ChatProvider>

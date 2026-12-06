@@ -10,6 +10,7 @@ import { useLanguage } from '../i18n/use-language';
 import { ApiError } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { getAutoIndex, setAutoIndex as rememberAutoIndex } from '../lib/storage';
+import { useRenderEditor } from '../lib/render-editor';
 
 type Props = { kbId: string; docId: string; open: boolean; onOpenChange: (open: boolean) => void; onSaved?: () => void };
 
@@ -93,6 +94,7 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   const { t, language } = useLanguage();
   const { api } = useChat();
   const { push } = useToast();
+  const renderEditor = useRenderEditor();
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [text, setText] = React.useState('');
   const [blocks, setBlocks] = React.useState<Block[]>([]);
@@ -308,7 +310,14 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                                     <Check strokeWidth={1.75} />
                                   </IconButton>
                                 </div>
-                                <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
+                                {renderEditor ? (
+                                  // The studio's editor, lent by the host: formatted text, no Markdown in sight.
+                                  <div className="min-w-0" data-testid="block-rich-editor">
+                                    {renderEditor({ value: block.text, onChange: (v) => editBlock(block.key, v), language, label: t('editor.blockLabel', { n: i + 1 }) })}
+                                  </div>
+                                ) : (
+                                  <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
+                                )}
                               </div>
                             ) : (
                               // A div, not a button: the block renders headings and lists, which a button may not contain.
