@@ -1,6 +1,6 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Eye, Loader2, Pencil, Save, X } from 'lucide-react';
+import { Check, Code2, LayoutList, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { IconButton } from './IconButton';
 import { Markdown } from './Markdown';
@@ -14,11 +14,73 @@ import { getAutoIndex, setAutoIndex as rememberAutoIndex } from '../lib/storage'
 type Props = { kbId: string; docId: string; open: boolean; onOpenChange: (open: boolean) => void; onSaved?: () => void };
 
 type Loaded = { title: string; markdown: string; version: string };
+type Block = { key: string; text: string };
+
+let blockSeq = 0;
+const toBlocks = (texts: string[]): Block[] => texts.map((text) => ({ key: `b${++blockSeq}`, text }));
+const joinBlocks = (blocks: Block[]) =>
+  blocks
+    .map((b) => b.text.trim())
+    .filter(Boolean)
+    .join('\n\n');
 
 /**
- * Web spec 045 FR-011 amendment 2026-12-05: a text document edited by hand, whole, in a full-screen window
- * (phone and desktop). The server keeps blocks and history and refuses the save (409 'conflict') when the
- * document changed since it was opened; the person then reloads it.
+ * The studio's rule, close enough for the screen: a new block at every H1–H3 outside a code fence. The server
+ * splits again on save (and keeps every block whose text did not change), so a slightly different cut here only
+ * moves where the next edit starts.
+ */
+export function splitMarkdownBlocks(markdown: string): string[] {
+  const out: string[] = [];
+  let cur: string[] = [];
+  let fence = false;
+  for (const line of markdown.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (!fence && /^#{1,3}\s/.test(line) && cur.join('\n').trim()) {
+      out.push(cur.join('\n').trim());
+      cur = [];
+    }
+    cur.push(line);
+  }
+  if (cur.join('\n').trim()) out.push(cur.join('\n').trim());
+  return out;
+}
+
+/** A block's text area: proportional type, grows with its text. */
+function BlockText({ value, onChange, label, onDone }: { value: string; onChange: (v: string) => void; label: string; onDone: () => void }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  React.useEffect(() => ref.current?.focus(), []);
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onDone();
+        }
+      }}
+      aria-label={label}
+      spellCheck
+      rows={3}
+      className="block w-full resize-none overflow-hidden rounded-lg border border-ring bg-background px-3 py-2 text-[16px] leading-relaxed text-foreground outline-none"
+      data-testid="block-text"
+    />
+  );
+}
+
+/**
+ * Web spec 045 FR-011 amendment 2026-12-05: a text document edited by hand in a full-screen window (phone and
+ * desktop). Owner 2026-12-06: it is edited block by block, like the studio — each block reads as text and turns
+ * into a field when tapped; "+" adds one between two, the bin removes one. The whole Markdown stays one tap away.
+ * The server keeps every block whose text did not change (with its vectors and history) and refuses the save
+ * (409 'conflict') when the document changed since it was opened; the person then reloads it.
  */
 export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Props) {
   const { t, language } = useLanguage();
@@ -26,7 +88,9 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   const { push } = useToast();
   const [loaded, setLoaded] = React.useState<Loaded | null>(null);
   const [text, setText] = React.useState('');
-  const [preview, setPreview] = React.useState(false);
+  const [blocks, setBlocks] = React.useState<Block[]>([]);
+  const [mode, setMode] = React.useState<'blocks' | 'markdown'>('blocks');
+  const [active, setActive] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<{ code: string; message: string } | null>(null);
   const [confirmDiscard, setConfirmDiscard] = React.useState(false);
@@ -35,7 +99,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   const guard = React.useRef(false);
   const textRef = React.useRef<HTMLTextAreaElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
-  const dirty = loaded !== null && text !== loaded.markdown;
+  const current = mode === 'blocks' ? joinBlocks(blocks) : text;
+  const dirty = loaded !== null && current !== loaded.markdown;
 
   const messageFor = React.useCallback(
     (e: unknown) => {
@@ -54,6 +119,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
       const doc = await api.documentMarkdown(kbId, docId);
       setLoaded(doc);
       setText(doc.markdown);
+      setBlocks(toBlocks(doc.blocks?.length ? doc.blocks : splitMarkdownBlocks(doc.markdown)));
+      setActive(null);
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) setError(messageFor(e));
     }
@@ -61,7 +128,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
 
   React.useEffect(() => {
     if (!open) {
-      setPreview(false);
+      setMode('blocks');
+      setActive(null);
       setConfirmDiscard(false);
       return;
     }
@@ -70,8 +138,30 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
 
   // The cursor goes to the text once it is there, not to the close button (whose tooltip covered the switch).
   React.useEffect(() => {
-    if (open && loaded && !preview) textRef.current?.focus();
-  }, [open, loaded, preview]);
+    if (open && loaded && mode === 'markdown') textRef.current?.focus();
+  }, [open, loaded, mode]);
+
+  const switchMode = () => {
+    if (mode === 'blocks') {
+      setText(joinBlocks(blocks));
+      setMode('markdown');
+    } else {
+      setBlocks(toBlocks(splitMarkdownBlocks(text)));
+      setMode('blocks');
+    }
+    setActive(null);
+  };
+  const editBlock = (key: string, value: string) => setBlocks((bs) => bs.map((b) => (b.key === key ? { ...b, text: value } : b)));
+  const insertAfter = (index: number) => {
+    const [fresh] = toBlocks(['']);
+    if (!fresh) return;
+    setBlocks((bs) => [...bs.slice(0, index + 1), fresh, ...bs.slice(index + 1)]);
+    setActive(fresh.key);
+  };
+  const removeBlock = (key: string) => {
+    setBlocks((bs) => bs.filter((b) => b.key !== key));
+    setActive(null);
+  };
 
   const save = async () => {
     if (!loaded || !dirty || guard.current || !api.saveDocumentMarkdown) return;
@@ -79,8 +169,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
     setSaving(true);
     setError(null);
     try {
-      const { version, indexing } = await api.saveDocumentMarkdown(kbId, docId, text, loaded.version, autoIndex);
-      setLoaded({ ...loaded, markdown: text, version });
+      const { version, indexing } = await api.saveDocumentMarkdown(kbId, docId, current, loaded.version, autoIndex);
+      setLoaded({ ...loaded, markdown: current, version });
       push({ message: indexing === 'deferred' ? t('editor.savedDeferred') : t('editor.saved') });
       onSaved?.();
       onOpenChange(false);
@@ -131,13 +221,13 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
               {loaded?.title ?? t('editor.title')}
             </DialogPrimitive.Title>
             <IconButton
-              label={preview ? t('editor.edit') : t('editor.preview')}
-              onClick={() => setPreview((p) => !p)}
-              aria-pressed={preview}
+              label={mode === 'blocks' ? t('editor.markdownMode') : t('editor.blocksMode')}
+              onClick={switchMode}
+              aria-pressed={mode === 'markdown'}
               disabled={!loaded}
-              data-testid="editor-preview"
+              data-testid="editor-mode"
             >
-              {preview ? <Pencil strokeWidth={1.75} /> : <Eye strokeWidth={1.75} />}
+              {mode === 'blocks' ? <Code2 strokeWidth={1.75} /> : <LayoutList strokeWidth={1.75} />}
             </IconButton>
             <Button size="sm" className="min-h-[44px]" disabled={!dirty || saving} aria-busy={saving || undefined} onClick={() => void save()} data-testid="editor-save">
               {saving ? <Loader2 className="animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <Save strokeWidth={1.75} aria-hidden="true" />}
@@ -187,11 +277,65 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
               </div>
             )}
             {loaded &&
-              (preview ? (
-                <div className="scroll-area h-full px-4 py-4 md:px-10">
-                  <div className="mx-auto max-w-3xl">
-                    <Markdown markdown={text} />
-                  </div>
+              (mode === 'blocks' ? (
+                <div className="scroll-area safe-bottom h-full px-3 py-4 md:px-10">
+                  <ol className="mx-auto max-w-3xl space-y-1" aria-label={t('editor.blocksLabel')} data-testid="editor-blocks">
+                    {blocks.map((block, i) => (
+                      <li key={block.key} className="group" data-testid="editor-block">
+                        <div className="flex items-start gap-2">
+                          <span aria-hidden className="w-8 shrink-0 pt-2 text-right font-mono text-[11px] text-muted-foreground">
+                            #{i + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            {active === block.key ? (
+                              <div className="space-y-1">
+                                <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
+                                <div className="flex justify-end gap-1">
+                                  <IconButton label={t('editor.removeBlock')} onClick={() => removeBlock(block.key)} data-testid="block-remove">
+                                    <Trash2 strokeWidth={1.75} />
+                                  </IconButton>
+                                  <IconButton label={t('editor.blockDone')} onClick={() => setActive(null)} data-testid="block-done">
+                                    <Check strokeWidth={1.75} />
+                                  </IconButton>
+                                </div>
+                              </div>
+                            ) : (
+                              // A div, not a button: the block renders headings and lists, which a button may not contain.
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => setActive(block.key)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setActive(block.key);
+                                  }
+                                }}
+                                aria-label={t('editor.editBlock', { n: i + 1 })}
+                                className="block w-full cursor-text rounded-lg border border-dashed border-transparent px-3 py-1 text-left hover:border-border hover:bg-muted/40 focus-visible:border-ring focus-visible:outline-none"
+                                data-testid="block-view"
+                              >
+                                {block.text.trim() ? <Markdown markdown={block.text} /> : <span className="text-sm text-muted-foreground">{t('editor.emptyBlock')}</span>}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex justify-center opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                          <IconButton label={t('editor.addBlock')} onClick={() => insertAfter(i)} data-testid="block-add" className="h-8 w-8">
+                            <Plus strokeWidth={1.75} />
+                          </IconButton>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  {blocks.length === 0 && (
+                    <div className="flex justify-center">
+                      <Button variant="outline" size="sm" className="min-h-[44px] gap-1" onClick={() => insertAfter(-1)} data-testid="block-add">
+                        <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        {t('editor.addBlock')}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <textarea

@@ -413,16 +413,8 @@
     }
   },
   "indexPrompt": {
-    "heading": "¿Indexar ahora?",
-    "bodyOne": "Se creó \"{title}\". Indexarlo lo pone a disposición de las respuestas del agente.",
-    "bodyMany": "Se crearon {count} documentos. Indexarlos los pone a disposición de las respuestas del agente.",
-    "now": "Indexar ahora",
-    "later": "Después",
-    "indexing": "Indexando…",
-    "done": "Indexado.",
     "partial": "{ok} de {total} documentos indexados.",
-    "failed": "No se pudieron indexar los documentos.",
-    "laterNote": "Quedan en la base sin indexar. Puedes indexarlos desde la lista de documentos."
+    "failed": "No se pudieron indexar los documentos."
   },
   "documentsIndex": {
     "index": "Indexar",
@@ -697,8 +689,6 @@
   "editor": {
     "title": "Editar documento",
     "label": "Texto del documento en Markdown",
-    "edit": "Volver a editar",
-    "preview": "Vista previa",
     "save": "Guardar",
     "saving": "Guardando…",
     "saved": "Cambios guardados.",
@@ -716,7 +706,16 @@
       "empty": "El documento no puede quedar vacío.",
       "network": "Sin conexión. Tus cambios siguen aquí; guarda cuando vuelva la red.",
       "unknown": "No se pudo guardar. Inténtalo de nuevo."
-    }
+    },
+    "markdownMode": "Ver todo el Markdown",
+    "blocksMode": "Editar por bloques",
+    "blocksLabel": "Bloques del documento",
+    "blockLabel": "Texto del bloque {n}",
+    "editBlock": "Editar el bloque {n}",
+    "emptyBlock": "Bloque vacío: toca para escribir.",
+    "addBlock": "Agregar un bloque aquí",
+    "removeBlock": "Quitar este bloque",
+    "blockDone": "Listo"
   },
   "install": {
     "title": "Instala Doctiling Chat",

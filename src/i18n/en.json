@@ -413,16 +413,8 @@
     }
   },
   "indexPrompt": {
-    "heading": "Index now?",
-    "bodyOne": "\"{title}\" was created. Indexing makes it available to the agent's answers.",
-    "bodyMany": "{count} documents were created. Indexing makes them available to the agent's answers.",
-    "now": "Index now",
-    "later": "Later",
-    "indexing": "Indexing…",
-    "done": "Indexed.",
     "partial": "{ok} of {total} documents indexed.",
-    "failed": "The documents could not be indexed.",
-    "laterNote": "They stay in the base, not indexed. You can index them from the documents list."
+    "failed": "The documents could not be indexed."
   },
   "documentsIndex": {
     "index": "Index",
@@ -697,8 +689,6 @@
   "editor": {
     "title": "Edit document",
     "label": "Document text in Markdown",
-    "edit": "Back to editing",
-    "preview": "Preview",
     "save": "Save",
     "saving": "Saving…",
     "saved": "Changes saved.",
@@ -716,7 +706,16 @@
       "empty": "The document cannot be empty.",
       "network": "No connection. Your changes are still here; save when you are back online.",
       "unknown": "Could not save. Try again."
-    }
+    },
+    "markdownMode": "See the whole Markdown",
+    "blocksMode": "Edit by blocks",
+    "blocksLabel": "Document blocks",
+    "blockLabel": "Text of block {n}",
+    "editBlock": "Edit block {n}",
+    "emptyBlock": "Empty block: tap to write.",
+    "addBlock": "Add a block here",
+    "removeBlock": "Remove this block",
+    "blockDone": "Done"
   },
   "install": {
     "title": "Install Doctiling Chat",
