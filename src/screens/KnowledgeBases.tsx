@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpen, ChevronRight, Hourglass, LayoutDashboard, Layers, Loader2, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
+import { BookOpen, ChevronRight, Hourglass, LayoutDashboard, Layers, Loader2, PanelLeftClose, Plus, RefreshCw, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { BrandMark } from '../components/BrandMark';
 import { HomeComposer } from '../components/HomeComposer';
@@ -35,11 +35,13 @@ type Props = {
    * `sidebar`: the left column of the desktop shell (`<nav>`), with the open base highlighted.
    */
   variant?: 'screen' | 'sidebar';
+  /** Desktop sidebar: hides the column (the shell shows a rail to bring it back). */
+  onCollapse?: () => void;
   /** The base open in the right column (desktop); highlighted with `aria-current="page"`. */
   selectedId?: string;
 };
 
-export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
+export function KnowledgeBases({ variant = 'screen', selectedId, onCollapse }: Props) {
   const { t } = useLanguage();
   const { api, paths, studioHref } = useChat();
   const [items, setItems] = React.useState<KnowledgeBaseItem[] | null>(null);
@@ -183,6 +185,11 @@ export function KnowledgeBases({ variant = 'screen', selectedId }: Props) {
           <IconButton label={t('app.openSettings')} onClick={() => navigate(paths.settings())} data-tour="settings">
             <SettingsIcon strokeWidth={1.75} />
           </IconButton>
+          {sidebar && onCollapse && (
+            <IconButton label={t('sidebar.hide')} onClick={onCollapse} data-testid="sidebar-hide">
+              <PanelLeftClose strokeWidth={1.75} />
+            </IconButton>
+          )}
         </div>
       </header>
       <OfflineBanner onRetry={() => void load()} />

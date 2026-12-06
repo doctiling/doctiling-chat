@@ -17,6 +17,8 @@ export type Prefs = {
   entry?: 'chat' | 'studio';
   /** Chat tours finished or skipped on this device (`home`, `conversation`); Settings starts them again. */
   toursDone?: string[];
+  /** Desktop: the base list column hidden (owner 2026-12-05); a rail at the left brings it back. */
+  sidebarCollapsed?: boolean;
 };
 
 function localGet<T>(key: string): T | null {
