@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ArrowLeft, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
-import { TableEditorWindow } from '../components/TableEditor';
+import { TableEditor, TableEditorWindow } from '../components/TableEditor';
 import { DocumentEditor } from '../components/DocumentEditor';
 import { useToast } from '../components/Toast';
 import { hasKey } from '../i18n';
@@ -241,12 +241,16 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
           {t(`sourceSheet.${error}`)}
         </p>
       )}
-      {doc && (
-        <>
-          <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
-          <Markdown markdown={doc.markdown} />
-        </>
-      )}
+      {doc &&
+        (canEditTable && docId ? (
+          // Owner 2026-12-06: the table reads as cards on a phone (a grid was squeezed and cut), a grid on a wide screen.
+          <TableEditor kbId={kbId} docId={docId} version={version} mode="read" />
+        ) : (
+          <>
+            <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
+            <Markdown markdown={doc.markdown} />
+          </>
+        ))}
     </>
   );
 

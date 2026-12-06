@@ -8,8 +8,15 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type ChatTable, type ChatTableColumn, type ChatTableEdit } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { useIsDesktop } from '../lib/media';
 
-type Props = { kbId: string; docId: string; version?: number };
+type Props = {
+  kbId: string;
+  docId: string;
+  version?: number;
+  /** `read`: the reader's view of the table (no fields); `edit` (default): cells, add and delete rows. */
+  mode?: 'read' | 'edit';
+};
 
 /** One cell's input, by column type; a change is saved when the field is left (or at once for a pick). */
 function CellInput({
@@ -82,8 +89,10 @@ function CellInput({
  * Owner 2026-12-05: a table document edited from the chat — change a cell (saved when you leave it), add a row,
  * remove a row with a confirmation. Columns are the studio's. The server answers the table as it persisted.
  */
-export function TableEditor({ kbId, docId, version = 0 }: Props) {
+export function TableEditor({ kbId, docId, version = 0, mode = 'edit' }: Props) {
   const { t, language } = useLanguage();
+  // Owner 2026-12-06: on a phone a grid of columns was squeezed and cut; each row is a card there.
+  const desktop = useIsDesktop();
   const { api } = useChat();
   const { push } = useToast();
   const [table, setTable] = React.useState<ChatTable | null>(null);
@@ -143,12 +152,114 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
     );
   }
 
-  const readOnly = table.locked;
+  const readOnly = table.locked || mode === 'read';
   const hasDraft = Object.values(draft).some((v) => v.trim() !== '');
+  const addRow = async () => {
+    if (!hasDraft) return;
+    const values = Object.fromEntries(Object.entries(draft).filter(([, v]) => v.trim() !== ''));
+    if (await run({ kind: 'append', values })) setDraft({});
+  };
+  const deleteControls = (rowId: string, label: string) =>
+    confirmRow === rowId ? (
+      <span className="inline-flex items-center gap-1">
+        <Button
+          variant="destructive"
+          size="sm"
+          className="min-h-[36px]"
+          disabled={busy}
+          onClick={async () => {
+            if (await run({ kind: 'delete', rowIds: [rowId] })) setConfirmRow(null);
+          }}
+          data-testid="table-row-delete-yes"
+        >
+          {t('tableEditor.deleteYes')}
+        </Button>
+        <Button variant="ghost" size="sm" className="min-h-[36px]" onClick={() => setConfirmRow(null)}>
+          {t('tableEditor.deleteNo')}
+        </Button>
+      </span>
+    ) : (
+      <IconButton label={label} onClick={() => setConfirmRow(rowId)} disabled={busy} data-testid="table-row-delete">
+        <Trash2 strokeWidth={1.75} />
+      </IconButton>
+    );
+  const shown = (c: ChatTableColumn, value: string) =>
+    c.type === 'boolean' ? (/^(true|1|yes|sí|si|x|✓)$/i.test(value) ? '✓' : '') : value;
+
+  if (!desktop) {
+    return (
+      <div data-testid="table-editor" data-layout="cards" aria-busy={busy || undefined} className="space-y-3">
+        {table.locked && mode === 'edit' && (
+          <p role="note" className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="table-locked">
+            {t('tableEditor.locked')}
+          </p>
+        )}
+        {table.rows.length === 0 && (
+          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground" data-testid="table-empty">
+            {readOnly ? t('tableEditor.emptyRead') : t('tableEditor.empty')}
+          </p>
+        )}
+        <ul className="space-y-3">
+          {table.rows.map((row, ri) => (
+            <li key={row.id} className="rounded-xl border border-border bg-card p-3" data-testid="table-row">
+              <div className="mb-1 flex min-h-[36px] items-center justify-between gap-2">
+                <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{t('tableEditor.rowLabel', { row: ri + 1 })}</span>
+                {!readOnly && deleteControls(row.id, t('tableEditor.deleteRow', { row: ri + 1 }))}
+              </div>
+              <dl className="space-y-2">
+                {table.columns.map((c) => (
+                  <div key={c.name}>
+                    <dt className="text-xs text-muted-foreground">{c.name}</dt>
+                    <dd className="min-h-[24px] text-[15px]">
+                      {readOnly ? (
+                        shown(c, row.values[c.name] ?? '') || <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <CellInput
+                          column={c}
+                          value={row.values[c.name] ?? ''}
+                          label={t('tableEditor.cell', { column: c.name, row: ri + 1 })}
+                          disabled={busy}
+                          onCommit={(next) => void run({ kind: 'update', rowId: row.id, values: { [c.name]: next } })}
+                        />
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        {!readOnly && (
+          <section className="rounded-xl border border-dashed border-border p-3" data-testid="table-new-row" aria-label={t('tableEditor.newRow')}>
+            <h3 className="mb-1 text-xs font-medium uppercase tracking-widest text-muted-foreground">{t('tableEditor.newRow')}</h3>
+            <div className="space-y-2">
+              {table.columns.map((c) => (
+                <label key={c.name} className="block">
+                  <span className="text-xs text-muted-foreground">{c.name}</span>
+                  <CellInput
+                    column={c}
+                    value={draft[c.name] ?? ''}
+                    label={t('tableEditor.newCell', { column: c.name })}
+                    disabled={busy}
+                    onCommit={(next) => setDraft((d) => ({ ...d, [c.name]: next }))}
+                  />
+                </label>
+              ))}
+            </div>
+            <Button size="lg" className="mt-3 w-full gap-2" disabled={busy || !hasDraft} onClick={() => void addRow()} data-testid="table-add-row">
+              <Plus className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              {t('tableEditor.addRow')}
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">{t('tableEditor.hint')}</p>
+          </section>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div data-testid="table-editor" aria-busy={busy || undefined}>
-      {readOnly && (
+      {table.locked && mode === 'edit' && (
         <p role="note" className="mb-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="table-locked">
           {t('tableEditor.locked')}
         </p>
@@ -170,6 +281,9 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
               <tr key={row.id} className="border-b border-border last:border-b-0" data-testid="table-row">
                 {table.columns.map((c) => (
                   <td key={c.name} className="px-1 py-0.5 align-middle">
+                    {mode === 'read' ? (
+                      <span className="block px-2 py-1.5">{shown(c, row.values[c.name] ?? '')}</span>
+                    ) : (
                     <CellInput
                       column={c}
                       value={row.values[c.name] ?? ''}
@@ -177,33 +291,12 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
                       disabled={readOnly || busy}
                       onCommit={(next) => void run({ kind: 'update', rowId: row.id, values: { [c.name]: next } })}
                     />
+                    )}
                   </td>
                 ))}
                 {!readOnly && (
                   <td className="px-1 text-right">
-                    {confirmRow === row.id ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          className="min-h-[36px]"
-                          disabled={busy}
-                          onClick={async () => {
-                            if (await run({ kind: 'delete', rowIds: [row.id] })) setConfirmRow(null);
-                          }}
-                          data-testid="table-row-delete-yes"
-                        >
-                          {t('tableEditor.deleteYes')}
-                        </Button>
-                        <Button variant="ghost" size="sm" className="min-h-[36px]" onClick={() => setConfirmRow(null)}>
-                          {t('tableEditor.deleteNo')}
-                        </Button>
-                      </span>
-                    ) : (
-                      <IconButton label={t('tableEditor.deleteRow', { row: ri + 1 })} onClick={() => setConfirmRow(row.id)} disabled={busy} data-testid="table-row-delete">
-                        <Trash2 strokeWidth={1.75} />
-                      </IconButton>
-                    )}
+                    {deleteControls(row.id, t('tableEditor.deleteRow', { row: ri + 1 }))}
                   </td>
                 )}
               </tr>
@@ -211,7 +304,7 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
             {table.rows.length === 0 && (
               <tr>
                 <td colSpan={table.columns.length + (readOnly ? 0 : 1)} className="px-3 py-4 text-center text-muted-foreground" data-testid="table-empty">
-                  {t('tableEditor.empty')}
+                  {readOnly ? t('tableEditor.emptyRead') : t('tableEditor.empty')}
                 </td>
               </tr>
             )}
@@ -232,11 +325,7 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
                   <IconButton
                     label={t('tableEditor.addRow')}
                     disabled={busy}
-                    onClick={async () => {
-                      if (!hasDraft) return;
-                      const values = Object.fromEntries(Object.entries(draft).filter(([, v]) => v.trim() !== ''));
-                      if (await run({ kind: 'append', values })) setDraft({});
-                    }}
+                    onClick={() => void addRow()}
                     data-testid="table-add-row"
                   >
                     <Plus strokeWidth={1.75} />
@@ -268,7 +357,17 @@ export function TableEditorWindow({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content aria-describedby={undefined} className="fullscreen-panel z-50 text-foreground focus:outline-none" data-testid="table-editor-window">
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          tabIndex={-1}
+          // The panel takes the focus, not "Close" (its tooltip covered the table on a phone).
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus();
+          }}
+          className="fullscreen-panel z-50 text-foreground focus:outline-none"
+          data-testid="table-editor-window"
+        >
           <header className="flex items-center gap-1 border-b border-border px-2 py-2">
             <IconButton label={t('app.close')} onClick={() => onOpenChange(false)} data-testid="table-editor-close">
               <X strokeWidth={1.75} />
