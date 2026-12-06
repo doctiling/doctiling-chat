@@ -3,8 +3,8 @@ import { ArrowLeft, FilePlus2, FileText, Sparkles, Table2, Upload, Waypoints } f
 import { Button } from '@doctiling/ui/atoms/button';
 import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { IconButton } from './IconButton';
-import { IndexPrompt } from './IndexPrompt';
 import { Sheet } from './Sheet';
+import { useToast } from './Toast';
 import { ConvertFlow } from './new-document/ConvertFlow';
 import { EmptyDocFlow } from './new-document/EmptyDocFlow';
 import { GenerateFlow } from './new-document/GenerateFlow';
@@ -14,13 +14,13 @@ import { useChat } from '../lib/chat-context';
 import { useOnline } from '../lib/online';
 import { navigate } from '../lib/router';
 import { emitLocal } from '../lib/realtime';
+import { getAutoIndex } from '../lib/storage';
 
 type Method = 'generate' | 'blank' | 'table' | 'graph' | 'convert';
 
 type Step =
   | { kind: 'methods' }
   | { kind: 'flow'; method: Method }
-  | { kind: 'index'; documents: DocumentListItem[]; problems: string[] }
   | { kind: 'created'; document: DocumentListItem };
 
 type Props = {
@@ -45,11 +45,13 @@ const METHODS: { method: Method; Icon: typeof FileText }[] = [
 
 const EMPTY_TYPE = { blank: 'text', table: 'database', graph: 'graph' } as const;
 
-// spec 054: the studio's five creation methods inside the chat. Documents are born unindexed; content-bearing ones
-// (convert, generate) end in one "Index now?" question per operation, empty ones offer the studio or the agent.
+// spec 054: the studio's five creation methods inside the chat. Documents are born unindexed. Content-bearing ones
+// (convert, generate) open the document at once and follow the device's "index automatically" choice (amendment
+// 2026-12-06, owner: no question in between); empty ones offer to open it or hand it to the agent.
 export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated, onAskAgent }: Props) {
   const { t } = useLanguage();
   const { api, paths } = useChat();
+  const { push } = useToast();
   const online = useOnline();
   const [open, setOpen] = React.useState(false);
   const [step, setStep] = React.useState<Step>({ kind: 'methods' });
@@ -66,6 +68,30 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
     // Every list and count of the base follows, not only the screen that opened this sheet (owner 2026-12-03).
     emitLocal(api, { kind: 'kb.documents', kbId });
     onCreated?.(documents);
+  };
+
+  // Converted or generated: straight to the document (the documents list when there are several), indexed in
+  // the background when the device indexes automatically. Files that failed are reported in a toast.
+  const openCreated = (documents: DocumentListItem[], problems: string[]) => {
+    created(documents);
+    if (problems.length > 0) push({ message: problems.join('\n'), kind: 'error' });
+    if (getAutoIndex()) {
+      api
+        .indexDocuments(
+          kbId,
+          documents.map((d) => d.id),
+        )
+        .then((results) => {
+          const ok = results.filter((r) => r.ok).length;
+          emitLocal(api, { kind: 'kb.documents', kbId });
+          onCreated?.([]);
+          if (ok < results.length) push({ message: ok === 0 ? t('indexPrompt.failed') : t('indexPrompt.partial', { ok, total: results.length }), kind: 'error' });
+        })
+        .catch(() => push({ message: t('indexPrompt.failed'), kind: 'error' }));
+    }
+    close();
+    const first = documents[0];
+    navigate(documents.length === 1 && first ? paths.document(kbId, first.id) : paths.documents(kbId));
   };
 
   const trigger =
@@ -118,19 +144,13 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
             {step.method === 'convert' && (
               <ConvertFlow
                 kbId={kbId}
-                onDone={(documents, problems) => {
-                  created(documents);
-                  setStep({ kind: 'index', documents, problems });
-                }}
+                onDone={openCreated}
               />
             )}
             {step.method === 'generate' && (
               <GenerateFlow
                 kbId={kbId}
-                onDone={(document) => {
-                  created([document]);
-                  setStep({ kind: 'index', documents: [document], problems: [] });
-                }}
+                onDone={(document) => openCreated([document], [])}
               />
             )}
             {(step.method === 'blank' || step.method === 'table' || step.method === 'graph') && (
@@ -144,9 +164,6 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
               />
             )}
           </div>
-        )}
-        {step.kind === 'index' && (
-          <IndexPrompt kbId={kbId} documents={step.documents} problems={step.problems} onClose={close} onIndexed={() => onCreated?.([])} />
         )}
         {step.kind === 'created' && (
           <div className="space-y-3" data-testid="document-created">

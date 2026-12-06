@@ -2,6 +2,16 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.24.0 — editar por bloques, tablas con lápiz, abrir lo creado (doctiling-web ≥ 0.107.0)
+
+- **El editor de texto edita por bloques**, como el studio: cada bloque se lee como texto y al tocarlo se vuelve un
+  campo; «+» agrega un bloque entre dos y la papelera quita uno. El Markdown completo queda a un toque. Al guardar,
+  los bloques sin cambios conservan sus vectores e historial.
+- **Una tabla se lee como tabla** y se edita después del lápiz, en una ventana a pantalla completa.
+- **Convertir o generar abre el documento** de inmediato (la lista de documentos cuando son varios), sin la pregunta
+  de indexación: se indexa si «Indexar automáticamente» está encendido en el dispositivo.
+- **Generar por IA muestra solo el progreso** mientras redacta, no el Markdown a medio escribir.
+
 ## 0.23.0 — editar tablas, ocultar la lista de bases (doctiling-web ≥ 0.105.2)
 
 - **Editar una tabla desde el chat**: quien puede editar el documento cambia celdas según el tipo de columna (texto,

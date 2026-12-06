@@ -309,7 +309,8 @@ export type ChatTableEdit =
   | { kind: 'update'; rowId: string; values: Record<string, string> }
   | { kind: 'delete'; rowIds: string[] };
 
-export type DocumentMarkdown = { title: string; markdown: string; version: string };
+/** `blocks`: the document's blocks in order (web ≥ 0.107.0), so the editor shows the studio's cut. */
+export type DocumentMarkdown = { title: string; markdown: string; version: string; blocks?: string[] };
 export type Trashed = { ok: true; retentionDays: number };
 
 export type PushSubscriptionJson = { endpoint: string; keys: { p256dh: string; auth: string } };

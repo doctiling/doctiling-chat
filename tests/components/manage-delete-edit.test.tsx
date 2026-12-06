@@ -77,16 +77,80 @@ describe('SourceSheet — edit and delete', () => {
     expect(calls.filter((c) => c.init.method === 'DELETE')).toHaveLength(1);
   });
 
-  it('offers edit only for a text document', async () => {
-    mockFetch([{ match: on('GET', /\/documents\/d1$/), respond: () => json({ ...doc, type: 'database' }) }]);
+  it('offers edit for a text or a table document, not a graph', async () => {
+    mockFetch([{ match: on('GET', /\/documents\/d1$/), respond: () => json({ ...doc, type: 'graph' }) }]);
     renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
     await screen.findByTestId('source-delete');
     expect(screen.queryByTestId('source-edit')).toBeNull();
   });
+
+  it('[TS-479] a table reads as a table and the pencil opens the editor full screen (owner 2026-12-06)', async () => {
+    const table = { title: 'Tareas', locked: false, columns: [{ name: 'Tarea', type: 'text' }], rows: [{ id: 'r1', values: { Tarea: 'Pan' } }] };
+    mockFetch([
+      { match: on('GET', /\/documents\/d1$/), respond: () => json({ ...doc, type: 'database', markdown: '| Tarea |\n|---|\n| Pan |' }) },
+      { match: on('GET', /\/documents\/d1\/table$/), respond: () => json(table) },
+    ]);
+    const user = userEvent.setup();
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
+    await screen.findByRole('cell', { name: 'Pan' });
+    expect(screen.queryByTestId('table-editor')).toBeNull();
+    await user.click(screen.getByTestId('source-edit'));
+    const window_ = await screen.findByTestId('table-editor-window');
+    expect(await screen.findByTestId('table-editor')).toBeInTheDocument();
+    expect(window_).toHaveTextContent('Pan'); // the document's title
+  });
 });
 
+const markdownMode = async () => {
+  fireEvent.click(await screen.findByTestId('editor-mode'));
+  return screen.getByTestId('editor-text');
+};
+
 describe('DocumentEditor', () => {
-  it('opens the Markdown full screen and saves it with the version it read', async () => {
+  it('[TS-478] shows the blocks the server keeps; a tapped block becomes a field and the save sends the joined text (owner 2026-12-06)', async () => {
+    const { calls } = mockFetch([
+      {
+        match: on('GET', /\/documents\/d1\/content$/),
+        respond: () => json({ title: 'Pan', markdown: '## Masa\n\nHarina.\n\n## Horno\n\n200 grados.', version: 'v1', blocks: ['## Masa\n\nHarina.', '## Horno\n\n200 grados.'] }),
+      },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 3, changed: 2 }) },
+    ]);
+    const onSaved = vi.fn();
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} onSaved={onSaved} />);
+    const blocks = await screen.findAllByTestId('editor-block');
+    expect(blocks).toHaveLength(2);
+    expect(screen.queryByTestId('editor-text')).toBeNull(); // no raw Markdown wall
+    expect(screen.getByTestId('editor-save')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit block 2' }));
+    const field = await screen.findByTestId('block-text');
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toHaveValue('## Horno\n\n200 grados.');
+    fireEvent.change(field, { target: { value: '## Horno\n\n180 grados.' } });
+    fireEvent.click(screen.getByTestId('block-done'));
+    // A new block after the first one.
+    fireEvent.click(screen.getAllByTestId('block-add')[0]!);
+    fireEvent.change(await screen.findByTestId('block-text'), { target: { value: 'Sal al gusto.' } });
+    fireEvent.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const put = calls.find((c) => c.init.method === 'PUT')!;
+    expect(JSON.parse(String(put.init.body)).markdown).toBe('## Masa\n\nHarina.\n\nSal al gusto.\n\n## Horno\n\n180 grados.');
+  });
+
+  it('removes a block', async () => {
+    const { calls } = mockFetch([
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: 'A\n\nB', version: 'v1', blocks: ['A', 'B'] }) },
+      { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 1, changed: 0 }) },
+    ]);
+    renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit block 1' }));
+    fireEvent.click(screen.getByTestId('block-remove'));
+    expect(screen.getAllByTestId('editor-block')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('editor-save'));
+    await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.init.method === 'PUT')!.init.body)).markdown).toBe('B');
+  });
+
+  it('the whole Markdown is one tap away and saves it with the version it read', async () => {
     const { calls } = mockFetch([
       { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) },
       { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 1, changed: 1 }) },
@@ -94,7 +158,7 @@ describe('DocumentEditor', () => {
     const onOpenChange = vi.fn();
     const onSaved = vi.fn();
     renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={onOpenChange} onSaved={onSaved} />);
-    const text = await screen.findByTestId('editor-text');
+    const text = await markdownMode();
     await waitFor(() => expect(text).toHaveFocus()); // the cursor is in the text, not on "Close"
     expect(screen.getByTestId('editor-save')).toBeDisabled();
     fireEvent.change(text, { target: { value: '# Pan\n\nCon sal.' } });
@@ -112,7 +176,7 @@ describe('DocumentEditor', () => {
       { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ version: 'v2', blocks: 1, changed: 1, indexing: 'deferred' }) },
     ]);
     renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />);
-    const text = await screen.findByTestId('editor-text');
+    const text = await markdownMode();
     const toggle = screen.getByTestId('editor-auto-index');
     expect(toggle).not.toBeChecked();
     fireEvent.change(text, { target: { value: '# Pan\n\nCon sal.' } });
@@ -131,7 +195,7 @@ describe('DocumentEditor', () => {
       { match: on('PUT', /\/documents\/d1\/content$/), respond: () => json({ error: 'conflict' }, 409) },
     ]);
     renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={() => {}} />);
-    fireEvent.change(await screen.findByTestId('editor-text'), { target: { value: 'mío' } });
+    fireEvent.change(await markdownMode(), { target: { value: 'mío' } });
     fireEvent.click(screen.getByTestId('editor-save'));
     expect(await screen.findByTestId('editor-error')).toHaveTextContent(/changed while you were editing/);
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
@@ -142,7 +206,7 @@ describe('DocumentEditor', () => {
     mockFetch([{ match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: '# Pan', version: 'v1' }) }]);
     const onOpenChange = vi.fn();
     renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={onOpenChange} />);
-    fireEvent.change(await screen.findByTestId('editor-text'), { target: { value: 'x' } });
+    fireEvent.change(await markdownMode(), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onOpenChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('editor-discard-yes'));

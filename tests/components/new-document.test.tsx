@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewDocumentSheet } from '../../src/components/NewDocumentSheet';
 import { json, mockFetch, ndjson, on, renderApp } from '../helpers/render';
 
-// spec 054 — "New document" in the chat: the studio's five methods, documents born unindexed, one index question.
+// spec 054 — "New document" in the chat: the studio's five methods, documents born unindexed. Amendment 2026-12-06
+// (owner): a converted or generated document opens at once, indexed when the device indexes automatically.
 const item = (id: string, title: string, type = 'text') => ({ id, title, type, visibility: 'shared', indexed: false });
 const created = () => {
   let n = 0;
@@ -27,7 +28,11 @@ async function openMethod(name: RegExp) {
   return user;
 }
 
+const docPath = (id: string) => new RegExp(`/kb/kb-1/doc/${id}$`);
+
 describe('NewDocumentSheet', () => {
+  beforeEach(() => localStorage.removeItem('doctiling:upload-auto-index'));
+
   it('[TS-622] offers the five studio methods with their description', async () => {
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
     expect(screen.getByRole('button', { name: 'New document' })).toBeInTheDocument();
@@ -47,7 +52,7 @@ describe('NewDocumentSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('[TS-615][TS-616] a PDF becomes a text document, then "Index now" indexes it', async () => {
+  it('[TS-630] a PDF becomes a text document that opens at once and is indexed (auto index on)', async () => {
     const { calls } = mockFetch([
       { match: on('POST', /\/documents\/convert$/), respond: () => json({ kind: 'text', title: 'Vacaciones', markdown: '# Vacaciones' }) },
       created(),
@@ -57,13 +62,11 @@ describe('NewDocumentSheet', () => {
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate onCreated={onCreated} />);
     const user = await openMethod(/^Convert/);
     await user.upload(screen.getByTestId('convert-input'), new File(['%PDF'], 'Vacaciones.pdf', { type: 'application/pdf' }));
-    const prompt = await screen.findByTestId('index-prompt');
-    expect(within(prompt).getByText('"Vacaciones" was created. Indexing makes it available to the agent\'s answers.')).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toMatch(docPath('d1')));
+    expect(screen.queryByTestId('index-prompt')).not.toBeInTheDocument();
     expect(bodies(calls, /\/documents$/)).toEqual([{ type: 'text', title: 'Vacaciones', content: '# Vacaciones' }]);
     expect(onCreated).toHaveBeenCalledWith([item('d1', 'Vacaciones')]);
-    await user.click(within(prompt).getByRole('button', { name: 'Index now' }));
-    expect(await within(prompt).findByText('Indexed.')).toBeInTheDocument();
-    expect(bodies(calls, /\/documents\/index$/)).toEqual([{ documentIds: ['d1'] }]);
+    await waitFor(() => expect(bodies(calls, /\/documents\/index$/)).toEqual([{ documentIds: ['d1'] }]));
   });
 
   it('a text that carries a graph becomes a graph document', async () => {
@@ -75,11 +78,12 @@ describe('NewDocumentSheet', () => {
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
     const user = await openMethod(/^Convert/);
     await user.upload(screen.getByTestId('convert-input'), new File(['API -> Base'], 'red.md', { type: 'text/markdown' }));
-    await screen.findByTestId('index-prompt');
+    await waitFor(() => expect(window.location.pathname).toMatch(docPath('d1')));
     expect(bodies(calls, /\/documents$/)).toEqual([{ type: 'graph', title: 'Red', content: graph }]);
   });
 
-  it('[TS-617] "Later" closes without indexing', async () => {
+  it('[TS-631] with "index automatically" off the document opens without indexing', async () => {
+    localStorage.setItem('doctiling:upload-auto-index', 'false');
     const { calls } = mockFetch([
       { match: on('POST', /\/documents\/convert$/), respond: () => json({ kind: 'text', title: 'Plan', markdown: 'x' }) },
       created(),
@@ -87,7 +91,7 @@ describe('NewDocumentSheet', () => {
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
     const user = await openMethod(/^Convert/);
     await user.upload(screen.getByTestId('convert-input'), new File(['x'], 'Plan.docx'));
-    await user.click(await screen.findByRole('button', { name: 'Later' }));
+    await waitFor(() => expect(window.location.pathname).toMatch(docPath('d1')));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(calls.some((c) => /\/index$/.test(c.url))).toBe(false);
   });
@@ -104,7 +108,7 @@ describe('NewDocumentSheet', () => {
     const picker = await screen.findByTestId('sheet-picker');
     await user.click(within(picker).getByRole('checkbox', { name: /Costos/ }));
     await user.click(within(picker).getByRole('button', { name: 'Convert 1 sheets' }));
-    await screen.findByTestId('index-prompt');
+    await waitFor(() => expect(window.location.pathname).toMatch(docPath('d1')));
     expect(bodies(calls, /\/documents$/)).toEqual([
       { type: 'database', title: 'Plan — Ventas', content: JSON.stringify({ columns: [{ id: 'a', name: 'A' }], rows: [] }) },
     ]);
@@ -121,7 +125,7 @@ describe('NewDocumentSheet', () => {
     expect(bodies(calls, /\/documents$/)).toEqual([]);
   });
 
-  it('[TS-621] several files make one index question for every created document, and list the failures', async () => {
+  it('[TS-632] several files open the documents list, index every created document and report the failures', async () => {
     const { calls } = mockFetch([
       {
         match: on('POST', /\/documents\/convert$/),
@@ -136,12 +140,9 @@ describe('NewDocumentSheet', () => {
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
     const user = await openMethod(/^Convert/);
     await user.upload(screen.getByTestId('convert-input'), [new File(['x'], 'a.pdf'), new File(['x'], 'roto.pdf'), new File(['x'], 'b.docx')]);
-    const prompt = await screen.findByTestId('index-prompt');
-    expect(within(prompt).getByText('2 documents were created. Indexing makes them available to the agent\'s answers.')).toBeInTheDocument();
-    expect(within(prompt).getByTestId('index-prompt-problems')).toHaveTextContent('roto.pdf: The file could not be read. It may be damaged.');
-    await user.click(within(prompt).getByRole('button', { name: 'Index now' }));
-    await within(prompt).findByText('Indexed.');
-    expect(bodies(calls, /\/documents\/index$/)).toEqual([{ documentIds: ['d1', 'd2'] }]);
+    await waitFor(() => expect(window.location.pathname).toMatch(/\/kb\/kb-1\/docs$/));
+    expect(await screen.findByText(/roto\.pdf: The file could not be read\. It may be damaged\./)).toBeInTheDocument();
+    await waitFor(() => expect(bodies(calls, /\/documents\/index$/)).toEqual([{ documentIds: ['d1', 'd2'] }]));
   });
 
   it('refuses more files than the studio allows at once', async () => {
@@ -156,25 +157,33 @@ describe('NewDocumentSheet', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('[TS-623] Generate with AI shows the progress, then asks whether to index the saved document', async () => {
+  it('[TS-633] Generate with AI shows only a loader while it writes, then opens the saved document', async () => {
+    let finish: () => void = () => {};
+    const gate = new Promise<void>((r) => (finish = r));
     const { calls } = mockFetch([
       {
         match: on('POST', /\/documents\/generate$/),
-        respond: () =>
-          ndjson([
+        respond: async () => {
+          await gate;
+          return ndjson([
             { status: 'Thinking', thinkingChunk: '…' },
             { status: 'Drafting', analysisChunk: '# Guía' },
             { status: 'Saved', document: item('g1', 'Guía') },
-          ]),
+          ]);
+        },
       },
+      { match: on('POST', /\/documents\/index$/), respond: () => json({ results: [{ id: 'g1', ok: true }] }) },
     ]);
     const onCreated = vi.fn();
     renderApp(<NewDocumentSheet kbId="kb-1" canCreate onCreated={onCreated} />);
     const user = await openMethod(/^Generate with AI/);
     await user.type(screen.getByRole('textbox', { name: 'Topic' }), 'vacaciones');
     await user.click(screen.getByRole('button', { name: 'Generate document' }));
-    const prompt = await screen.findByTestId('index-prompt');
-    expect(within(prompt).getByText(/"Guía" was created/)).toBeInTheDocument();
+    expect(await screen.findByTestId('generate-progress')).toBeInTheDocument();
+    finish();
+    await waitFor(() => expect(window.location.pathname).toMatch(docPath('g1')));
+    // The raw Markdown of the draft is never shown (owner 2026-12-06).
+    expect(screen.queryByText('# Guía')).not.toBeInTheDocument();
     expect(onCreated).toHaveBeenCalledWith([item('g1', 'Guía')]);
     expect(bodies(calls, /\/generate$/)).toEqual([{ topic: 'vacaciones', locale: 'en' }]);
   });

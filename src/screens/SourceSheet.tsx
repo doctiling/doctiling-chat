@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ArrowLeft, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
-import { TableEditor } from '../components/TableEditor';
+import { TableEditorWindow } from '../components/TableEditor';
 import { DocumentEditor } from '../components/DocumentEditor';
 import { useToast } from '../components/Toast';
 import { hasKey } from '../i18n';
@@ -164,9 +164,9 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
     }
   };
 
-  const actions = (canEdit || canDelete) && (
+  const actions = (canEdit || canEditTable || canDelete) && (
     <>
-      {canEdit && (
+      {(canEdit || canEditTable) && (
         <IconButton label={t('sourceSheet.edit')} onClick={() => setEditing(true)} data-testid="source-edit">
           <Pencil strokeWidth={1.75} />
         </IconButton>
@@ -182,6 +182,20 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
   const extras = docId ? (
     <>
       {canEdit && <DocumentEditor kbId={kbId} docId={docId} open={editing} onOpenChange={setEditing} onSaved={() => setVersion((v) => v + 1)} />}
+      {canEditTable && (
+        <TableEditorWindow
+          kbId={kbId}
+          docId={docId}
+          heading={doc?.title ?? ''}
+          open={editing}
+          version={version}
+          onOpenChange={(o) => {
+            setEditing(o);
+            // The reader shows the table as saved once the window closes.
+            if (!o) setVersion((v) => v + 1);
+          }}
+        />
+      )}
       <Sheet
         open={confirmDelete}
         onOpenChange={(o) => !deleting && setConfirmDelete(o)}
@@ -229,15 +243,8 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
       )}
       {doc && (
         <>
-          {canEditTable && docId ? (
-            // Owner 2026-12-05: a table is edited in place (cells, rows) by whoever may edit it.
-            <TableEditor kbId={kbId} docId={docId} version={version} />
-          ) : (
-            <>
-              <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
-              <Markdown markdown={doc.markdown} />
-            </>
-          )}
+          <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
+          <Markdown markdown={doc.markdown} />
         </>
       )}
     </>
