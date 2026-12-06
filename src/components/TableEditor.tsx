@@ -357,6 +357,9 @@ export function TableEditorWindow({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
+        {/* Its own overlay carries its own scroll lock. Without it the lock of the sheet underneath (the document on
+            a phone) stayed in charge and cancelled every scroll inside this window (owner report 2026-12-06). */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background" data-testid="table-editor-overlay" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           tabIndex={-1}

@@ -135,6 +135,10 @@
   padding: 0.35rem 0.5rem;
   text-align: left;
   vertical-align: top;
+  /* On a phone a wide table scrolls sideways (its wrapper) instead of squeezing every column into a sliver of
+     very tall rows (owner report 2026-12-06). */
+  min-width: 7rem;
+  max-width: 18rem;
 }
 .prose-chat a {
   color: hsl(var(--primary));
