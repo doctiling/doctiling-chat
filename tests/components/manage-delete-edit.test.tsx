@@ -95,6 +95,7 @@ describe('DocumentEditor', () => {
     const onSaved = vi.fn();
     renderApp(<DocumentEditor kbId="kb1" docId="d1" open onOpenChange={onOpenChange} onSaved={onSaved} />);
     const text = await screen.findByTestId('editor-text');
+    await waitFor(() => expect(text).toHaveFocus()); // the cursor is in the text, not on "Close"
     expect(screen.getByTestId('editor-save')).toBeDisabled();
     fireEvent.change(text, { target: { value: '# Pan\n\nCon sal.' } });
     fireEvent.click(screen.getByTestId('editor-save'));

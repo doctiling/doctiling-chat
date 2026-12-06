@@ -2,6 +2,11 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.22.3 — el editor abre con el cursor en el texto (doctiling-web ≥ 0.104.1)
+
+- Al abrir el editor manual, el cursor va directo al texto. Antes quedaba en el botón cerrar y su tooltip «Cerrar»
+  tapaba el switch «Indexar automáticamente».
+
 ## 0.22.2 — instalar es obligatorio solo en el teléfono (doctiling-web ≥ 0.104.0)
 
 - La pantalla «Instala Doctiling Chat» bloquea solo en el teléfono o la tableta. En el escritorio el chat se abre
