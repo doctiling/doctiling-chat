@@ -782,5 +782,32 @@
         "body": "Wiki, public chat, agent instructions, MCP tokens, chat settings and deleting the base."
       }
     }
+  },
+  "sidebar": {
+    "hide": "Hide the base list",
+    "show": "Show the base list"
+  },
+  "tableEditor": {
+    "loadFailed": "The table could not be loaded.",
+    "locked": "Its owner locked this table: it can be read, not changed.",
+    "actions": "Actions",
+    "cell": "{column}, row {row}",
+    "newCell": "New row: {column}",
+    "deleteRow": "Delete row {row}",
+    "deleteYes": "Delete",
+    "deleteNo": "No",
+    "addRow": "Add the row",
+    "empty": "The table has no rows yet. Type below and add the first one.",
+    "hint": "A cell's change is saved when you leave it.",
+    "errors": {
+      "table_locked": "Its owner locked this table.",
+      "row_not_found": "That row no longer exists; the table was refreshed.",
+      "invalid_category": "That value is not one of the column's options.",
+      "invalid_value": "That value is not valid for its column.",
+      "unknown_column": "That column no longer exists.",
+      "forbidden": "You don't have permission to edit this table.",
+      "network": "Offline: the change was not saved.",
+      "unknown": "The change could not be saved."
+    }
   }
 }

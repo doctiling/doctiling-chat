@@ -301,6 +301,14 @@ export type NotificationView = {
 };
 
 /** A text document's Markdown for the manual editor; `version` goes back with the save (409 'conflict' if it moved). */
+/** Owner 2026-12-05: a table as the chat edits it — values keyed by column name, rows by id. */
+export type ChatTableColumn = { name: string; type: string; options?: string[]; multiple?: boolean };
+export type ChatTable = { title: string; locked: boolean; columns: ChatTableColumn[]; rows: Array<{ id: string; values: Record<string, string> }> };
+export type ChatTableEdit =
+  | { kind: 'append'; values: Record<string, string> }
+  | { kind: 'update'; rowId: string; values: Record<string, string> }
+  | { kind: 'delete'; rowIds: string[] };
+
 export type DocumentMarkdown = { title: string; markdown: string; version: string };
 export type Trashed = { ok: true; retentionDays: number };
 
@@ -341,6 +349,9 @@ export type ChatApi = {
     version: string,
     autoIndex?: boolean,
   ) => Promise<{ version: string; indexing?: 'queued' | 'deferred' }>;
+  /** Owner 2026-12-05: a table document read and edited from the chat (rows and cells). */
+  documentTable?: (kbId: string, docId: string) => Promise<ChatTable>;
+  editDocumentTable?: (kbId: string, docId: string, edit: ChatTableEdit) => Promise<ChatTable>;
   /** Web spec 045 FR-011 amendment 2026-12-03: a new base with a name and a system prompt (the rest by default). Absent in the public chat. */
   createKnowledgeBase?: (input: { name: string; systemPrompt?: string }) => Promise<{ id: string; name: string }>;
   /** The base's system prompt, for whoever manages it (403 otherwise). Absent in the public chat. */
@@ -448,6 +459,9 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
         method: 'PUT',
         body: JSON.stringify({ markdown, version, ...(autoIndex === undefined ? {} : { autoIndex }) }),
       }),
+    documentTable: (kbId, docId) => apiJson<ChatTable>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/table`),
+    editDocumentTable: (kbId, docId, edit) =>
+      apiJson<ChatTable>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}/table`, { method: 'POST', body: JSON.stringify(edit) }),
     createKnowledgeBase: async (input) =>
       (await apiJson<{ knowledgeBase: { id: string; name: string } }>('/api/chat/knowledge-bases', { method: 'POST', body: JSON.stringify(input) })).knowledgeBase,
     systemPrompt: async (kbId) => (await apiJson<{ systemPrompt: string }>(`${kb(kbId)}/system-prompt`)).systemPrompt,

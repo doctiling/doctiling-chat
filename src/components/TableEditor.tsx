@@ -1,0 +1,252 @@
+import * as React from 'react';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
+import { IconButton } from './IconButton';
+import { useToast } from './Toast';
+import { hasKey } from '../i18n';
+import { useLanguage } from '../i18n/use-language';
+import { ApiError, type ChatTable, type ChatTableColumn, type ChatTableEdit } from '../lib/api';
+import { useChat } from '../lib/chat-context';
+
+type Props = { kbId: string; docId: string; version?: number };
+
+/** One cell's input, by column type; a change is saved when the field is left (or at once for a pick). */
+function CellInput({
+  column,
+  value,
+  label,
+  onCommit,
+  disabled,
+}: {
+  column: ChatTableColumn;
+  value: string;
+  label: string;
+  onCommit: (next: string) => void;
+  disabled?: boolean;
+}) {
+  const [draft, setDraft] = React.useState(value);
+  React.useEffect(() => setDraft(value), [value]);
+  const commit = (next: string) => {
+    if (next !== value) onCommit(next);
+  };
+  const base = 'w-full min-h-[40px] rounded-md border border-transparent bg-transparent px-2 text-sm hover:border-border focus:border-ring focus:outline-none';
+  if (column.type === 'category' && column.options?.length && !column.multiple) {
+    return (
+      <select aria-label={label} className={base} value={draft} disabled={disabled} onChange={(e) => (setDraft(e.target.value), commit(e.target.value))}>
+        <option value="" />
+        {column.options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (column.type === 'boolean') {
+    const on = /^(true|1|yes|sí|si|x|✓)$/i.test(draft);
+    return (
+      <input
+        type="checkbox"
+        aria-label={label}
+        className="h-5 w-5"
+        checked={on}
+        disabled={disabled}
+        onChange={(e) => {
+          const next = e.target.checked ? 'true' : 'false';
+          setDraft(next);
+          commit(next);
+        }}
+      />
+    );
+  }
+  const type = column.type === 'number' || column.type === 'progress' ? 'number' : column.type === 'date' ? 'date' : 'text';
+  return (
+    <input
+      type={type}
+      aria-label={label}
+      className={base}
+      value={draft}
+      disabled={disabled}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => commit(draft)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') setDraft(value);
+      }}
+    />
+  );
+}
+
+/**
+ * Owner 2026-12-05: a table document edited from the chat — change a cell (saved when you leave it), add a row,
+ * remove a row with a confirmation. Columns are the studio's. The server answers the table as it persisted.
+ */
+export function TableEditor({ kbId, docId, version = 0 }: Props) {
+  const { t, language } = useLanguage();
+  const { api } = useChat();
+  const { push } = useToast();
+  const [table, setTable] = React.useState<ChatTable | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [confirmRow, setConfirmRow] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<Record<string, string>>({});
+  const guard = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!api.documentTable) return;
+    let cancelled = false;
+    api
+      .documentTable(kbId, docId)
+      .then((tb) => !cancelled && (setTable(tb), setFailed(false)))
+      .catch((e: unknown) => {
+        if (!cancelled && !(e instanceof ApiError && e.status === 401)) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, kbId, docId, version]);
+
+  const errorText = (e: unknown) => {
+    const key = `tableEditor.errors.${e instanceof ApiError ? e.code : 'unknown'}`;
+    return hasKey(language, key) ? t(key) : t('tableEditor.errors.unknown');
+  };
+
+  const run = async (edit: ChatTableEdit): Promise<boolean> => {
+    if (!api.editDocumentTable || guard.current) return false;
+    guard.current = true;
+    setBusy(true);
+    try {
+      setTable(await api.editDocumentTable(kbId, docId, edit));
+      return true;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) push({ message: errorText(e), kind: 'error' });
+      return false;
+    } finally {
+      guard.current = false;
+      setBusy(false);
+    }
+  };
+
+  if (failed) {
+    return (
+      <p role="alert" className="py-4 text-center text-sm text-destructive" data-testid="table-editor-error">
+        {t('tableEditor.loadFailed')}
+      </p>
+    );
+  }
+  if (!table) {
+    return (
+      <div role="status" aria-label={t('app.loading')} className="flex justify-center py-6">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+      </div>
+    );
+  }
+
+  const readOnly = table.locked;
+  const hasDraft = Object.values(draft).some((v) => v.trim() !== '');
+
+  return (
+    <div data-testid="table-editor" aria-busy={busy || undefined}>
+      {readOnly && (
+        <p role="note" className="mb-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="table-locked">
+          {t('tableEditor.locked')}
+        </p>
+      )}
+      <div className="scroll-area overflow-x-auto rounded-lg border border-border">
+        <table className="w-full min-w-max border-collapse text-sm">
+          <thead>
+            <tr className="bg-muted/50">
+              {table.columns.map((c) => (
+                <th key={c.name} scope="col" className="border-b border-border px-2 py-2 text-left font-semibold">
+                  {c.name}
+                </th>
+              ))}
+              {!readOnly && <th className="w-12 border-b border-border" aria-label={t('tableEditor.actions')} />}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, ri) => (
+              <tr key={row.id} className="border-b border-border last:border-b-0" data-testid="table-row">
+                {table.columns.map((c) => (
+                  <td key={c.name} className="px-1 py-0.5 align-middle">
+                    <CellInput
+                      column={c}
+                      value={row.values[c.name] ?? ''}
+                      label={t('tableEditor.cell', { column: c.name, row: ri + 1 })}
+                      disabled={readOnly || busy}
+                      onCommit={(next) => void run({ kind: 'update', rowId: row.id, values: { [c.name]: next } })}
+                    />
+                  </td>
+                ))}
+                {!readOnly && (
+                  <td className="px-1 text-right">
+                    {confirmRow === row.id ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="min-h-[36px]"
+                          disabled={busy}
+                          onClick={async () => {
+                            if (await run({ kind: 'delete', rowIds: [row.id] })) setConfirmRow(null);
+                          }}
+                          data-testid="table-row-delete-yes"
+                        >
+                          {t('tableEditor.deleteYes')}
+                        </Button>
+                        <Button variant="ghost" size="sm" className="min-h-[36px]" onClick={() => setConfirmRow(null)}>
+                          {t('tableEditor.deleteNo')}
+                        </Button>
+                      </span>
+                    ) : (
+                      <IconButton label={t('tableEditor.deleteRow', { row: ri + 1 })} onClick={() => setConfirmRow(row.id)} disabled={busy} data-testid="table-row-delete">
+                        <Trash2 strokeWidth={1.75} />
+                      </IconButton>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+            {table.rows.length === 0 && (
+              <tr>
+                <td colSpan={table.columns.length + (readOnly ? 0 : 1)} className="px-3 py-4 text-center text-muted-foreground" data-testid="table-empty">
+                  {t('tableEditor.empty')}
+                </td>
+              </tr>
+            )}
+            {!readOnly && (
+              <tr className="border-t border-border bg-muted/20" data-testid="table-new-row">
+                {table.columns.map((c) => (
+                  <td key={c.name} className="px-1 py-0.5">
+                    <CellInput
+                      column={c}
+                      value={draft[c.name] ?? ''}
+                      label={t('tableEditor.newCell', { column: c.name })}
+                      disabled={busy}
+                      onCommit={(next) => setDraft((d) => ({ ...d, [c.name]: next }))}
+                    />
+                  </td>
+                ))}
+                <td className="px-1 text-right">
+                  <IconButton
+                    label={t('tableEditor.addRow')}
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!hasDraft) return;
+                      const values = Object.fromEntries(Object.entries(draft).filter(([, v]) => v.trim() !== ''));
+                      if (await run({ kind: 'append', values })) setDraft({});
+                    }}
+                    data-testid="table-add-row"
+                  >
+                    <Plus strokeWidth={1.75} />
+                  </IconButton>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {!readOnly && <p className="mt-2 text-xs text-muted-foreground">{t('tableEditor.hint')}</p>}
+    </div>
+  );
+}
