@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Loader2, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { IconButton } from './IconButton';
 import { useToast } from './Toast';
@@ -248,5 +249,35 @@ export function TableEditor({ kbId, docId, version = 0 }: Props) {
       </div>
       {!readOnly && <p className="mt-2 text-xs text-muted-foreground">{t('tableEditor.hint')}</p>}
     </div>
+  );
+}
+
+/**
+ * Owner 2026-12-06: like a text document, a table is read in the reader and edited after the pencil, in a
+ * full-screen window (phone and desktop) where the columns have room.
+ */
+export function TableEditorWindow({
+  kbId,
+  docId,
+  heading,
+  open,
+  onOpenChange,
+  version = 0,
+}: Props & { heading: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useLanguage();
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content aria-describedby={undefined} className="fullscreen-panel z-50 text-foreground focus:outline-none" data-testid="table-editor-window">
+          <header className="flex items-center gap-1 border-b border-border px-2 py-2">
+            <IconButton label={t('app.close')} onClick={() => onOpenChange(false)} data-testid="table-editor-close">
+              <X strokeWidth={1.75} />
+            </IconButton>
+            <DialogPrimitive.Title className="min-w-0 flex-1 truncate font-display text-base font-semibold">{heading}</DialogPrimitive.Title>
+          </header>
+          <div className="scroll-area safe-bottom min-h-0 flex-1 px-3 py-4 md:px-8">{open && <TableEditor kbId={kbId} docId={docId} version={version} />}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
