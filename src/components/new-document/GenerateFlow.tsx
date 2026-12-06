@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { Textarea } from '@doctiling/ui/atoms/textarea';
 import { useLanguage } from '../../i18n/use-language';
@@ -16,7 +17,6 @@ export function GenerateFlow({ kbId, onDone }: Props) {
   const [topic, setTopic] = React.useState('');
   const [deep, setDeep] = React.useState(false);
   const [phase, setPhase] = React.useState<'idle' | 'thinking' | 'drafting'>('idle');
-  const [draft, setDraft] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
   const abort = React.useRef<AbortController | null>(null);
   const id = React.useId();
@@ -28,17 +28,15 @@ export function GenerateFlow({ kbId, onDone }: Props) {
     const controller = new AbortController();
     abort.current = controller;
     setError(null);
-    setDraft('');
     setPhase('thinking');
     let saved: DocumentListItem | null = null;
     try {
       const res = await api.generateDocument(kbId, { topic: value, ...(deep ? { deepReasoning: true } : {}), locale: language }, controller.signal);
       for await (const ev of readNdjson<GenerateEvent>(res)) {
         if (ev.status === 'Thinking') setPhase('thinking');
-        else if (ev.status === 'Drafting') {
-          setPhase('drafting');
-          setDraft((d) => d + (ev.analysisChunk ?? ''));
-        } else if (ev.status === 'Saved') saved = ev.document;
+        // Owner 2026-12-06: the draft is not shown while it is written (raw Markdown); only the progress.
+        else if (ev.status === 'Drafting') setPhase('drafting');
+        else if (ev.status === 'Saved') saved = ev.document;
         else if (ev.status === 'Error') setError(ev.code);
       }
       if (!saved && !controller.signal.aborted) setError((e) => e ?? 'unknown');
@@ -79,11 +77,11 @@ export function GenerateFlow({ kbId, onDone }: Props) {
         {t('newDocument.generate.deep')}
       </label>
       {running && (
-        <div className="space-y-1" data-testid="generate-progress">
+        <div className="flex items-center gap-2 py-2" data-testid="generate-progress">
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" strokeWidth={1.75} aria-hidden="true" />
           <p role="status" className="text-sm text-muted-foreground">
             {phase === 'thinking' ? t('newDocument.generate.thinking') : t('newDocument.generate.drafting')}
           </p>
-          {draft && <p className="line-clamp-4 whitespace-pre-wrap text-xs text-muted-foreground">{draft}</p>}
         </div>
       )}
       {error && (
