@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.24.2 — el editor se desplaza en el teléfono (doctiling-web ≥ 0.107.2)
+
+- **El editor de texto y el de tablas se desplazan en el teléfono.** El bloqueo de desplazamiento de la hoja del
+  documento seguía activo debajo y cancelaba cada desplazamiento dentro del editor.
+- **Una tabla ancha se desplaza de lado** en vez de apretar sus columnas en filas muy altas.
+
 ## 0.24.1 — el idioma se mantiene, editar y ver tablas en el teléfono (doctiling-web ≥ 0.107.1)
 
 - **El idioma elegido se mantiene**: el chat usa la elección guardada (la misma cookie del studio) y el selector la
