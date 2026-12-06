@@ -4,3 +4,4 @@
 export { ChatApp, type ChatAppProps } from './ChatApp';
 export type { Language } from './i18n';
 export type { RenderCode } from './lib/render-code';
+export type { ChatEditorProps, RenderEditor } from './lib/render-editor';
