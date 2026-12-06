@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SpeechProvider } from '../../src/lib/speech';
 import { Settings, localeHref } from '../../src/screens/Settings';
-import { HOST, json, mockFetch, on, renderApp } from '../helpers/render';
+import { HOST, json, mockFetch, on, renderApp, renderChatApp } from '../helpers/render';
 
 const me = { email: 'ana@tenant.test', name: 'Ana', role: 'guest', tenant: { host: 'studio.tenant.test', name: 'Tenant Co' } };
 
@@ -100,5 +100,25 @@ describe('Settings — voice mode', () => {
     renderApp(<Settings />);
     expect(screen.getByText('This browser cannot read aloud.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  // Owner 2026-12-06: phones went back to English. The installed app is scoped to its install locale and an iPhone app
+  // keeps its own cookies, so a link to the other locale left the app and the choice was lost on reopen.
+  it('the chosen language holds in place: no navigation, the studio cookie remembers it, and the next start reads it', async () => {
+    document.cookie = 'NEXT_LOCALE=en; path=/';
+    window.history.replaceState(null, '', '/es/chat/settings');
+    mockFetch([{ match: on('GET', '/api/chat/me'), respond: () => json(me) }]);
+    const view = renderChatApp();
+    // The stored choice wins over the URL's locale.
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('language-es'));
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/es/chat/settings');
+    expect(document.cookie).toMatch(/NEXT_LOCALE=es/);
+    view.unmount();
+    window.history.replaceState(null, '', '/en/chat/settings');
+    renderChatApp({ basePath: '/en/chat', locale: 'en' });
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+    document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
   });
 });

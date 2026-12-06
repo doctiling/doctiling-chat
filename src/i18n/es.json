@@ -807,6 +807,9 @@
       "forbidden": "No tienes permiso para editar esta tabla.",
       "network": "Sin conexión: el cambio no se guardó.",
       "unknown": "No se pudo guardar el cambio."
-    }
+    },
+    "emptyRead": "La tabla no tiene filas todavía.",
+    "rowLabel": "Fila {row}",
+    "newRow": "Nueva fila"
   }
 }

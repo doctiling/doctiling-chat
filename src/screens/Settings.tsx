@@ -208,7 +208,7 @@ function InstallSection() {
 }
 
 export function Settings() {
-  const { t, language } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const { api, paths, basePath, signOutHref, studioHref, version } = useChat();
   const signingOut = React.useRef(false);
   const [me, setMe] = React.useState<MeView | null>(null);
@@ -265,11 +265,20 @@ export function Settings() {
           <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{t('settings.language')}</h2>
           <nav className="mt-2 grid grid-cols-2 gap-2" aria-label={t('settings.language')}>
             {LANGUAGES.map((l) => {
-              const href = localeHref(basePath, pathname, l);
+              // Owner 2026-12-06: the choice changes in place (and is remembered); a link to the other locale is
+              // only the fallback of a host that gives no setter.
+              const href = setLanguage ? null : localeHref(basePath, pathname, l);
               const current = language === l;
               const cls = `inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3 text-sm font-medium ${
                 current ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground'
               }`;
+              if (!current && setLanguage) {
+                return (
+                  <button key={l} type="button" lang={l} className={cls} onClick={() => setLanguage(l)} data-testid={`language-${l}`}>
+                    {t(`settings.languages.${l}`)}
+                  </button>
+                );
+              }
               return current || !href ? (
                 <span key={l} aria-current={current ? 'true' : undefined} className={cls}>
                   {t(`settings.languages.${l}`)}

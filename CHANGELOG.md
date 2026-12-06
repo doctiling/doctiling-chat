@@ -2,6 +2,14 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.24.1 — el idioma se mantiene, editar y ver tablas en el teléfono (doctiling-web ≥ 0.107.1)
+
+- **El idioma elegido se mantiene**: el chat usa la elección guardada (la misma cookie del studio) y el selector la
+  cambia sin salir de la app; antes, en el teléfono, volvía al idioma con el que se instaló.
+- **Un bloque largo ya no atrapa el teléfono**: el campo llega hasta media pantalla y se desplaza por dentro, con sus
+  botones arriba.
+- **Tablas en el teléfono**: cada fila es una tarjeta con sus columnas; la nueva fila es un pequeño formulario.
+
 ## 0.24.0 — editar por bloques, tablas con lápiz, abrir lo creado (doctiling-web ≥ 0.107.0)
 
 - **El editor de texto edita por bloques**, como el studio: cada bloque se lee como texto y al tocarlo se vuelve un

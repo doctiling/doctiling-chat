@@ -807,6 +807,9 @@
       "forbidden": "You don't have permission to edit this table.",
       "network": "Offline: the change was not saved.",
       "unknown": "The change could not be saved."
-    }
+    },
+    "emptyRead": "The table has no rows yet.",
+    "rowLabel": "Row {row}",
+    "newRow": "New row"
   }
 }

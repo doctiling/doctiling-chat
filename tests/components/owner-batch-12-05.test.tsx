@@ -69,7 +69,20 @@ describe('TableEditor', () => {
     renderApp(<TableEditor kbId="kb1" docId="t1" />);
     expect(await screen.findByTestId('table-locked')).toBeInTheDocument();
     expect(screen.queryByTestId('table-add-row')).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Estado, row 1' })).toBeDisabled();
+    // On a phone a locked row reads as a card: values as text, no field.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByTestId('table-row')).toHaveTextContent('Estado');
+  });
+
+  it('on a phone each row is a card with every column labelled; a new row is a form with an "Add row" button (owner 2026-12-06)', async () => {
+    mockFetch([{ match: on('GET', tableUrl), respond: () => json(TABLE) }]);
+    renderApp(<TableEditor kbId="kb1" docId="t1" />);
+    const editor = await screen.findByTestId('table-editor');
+    expect(editor).toHaveAttribute('data-layout', 'cards');
+    expect(screen.queryByRole('table')).toBeNull();
+    const row = screen.getByTestId('table-row');
+    expect(row).toHaveTextContent('Row 1');
+    expect(screen.getByTestId('table-add-row')).toBeDisabled();
   });
 
   it('an empty table says how to add the first row', async () => {
