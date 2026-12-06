@@ -141,4 +141,46 @@ describe('Settings — voice mode', () => {
     expect(JSON.parse(String(put.init.body))).toEqual({ locale: 'en' });
     document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
   });
+
+  it('a choice made here wins over a late answer from the account (review 2026-12-06)', async () => {
+    window.localStorage.clear();
+    document.cookie = 'NEXT_LOCALE=es; path=/';
+    window.history.replaceState(null, '', '/es/chat/settings');
+    let answer: (v: Response) => void = () => {};
+    const late = new Promise<Response>((r) => (answer = r));
+    mockFetch([
+      { match: on('GET', '/api/chat/me'), respond: () => late },
+      { match: on('PUT', '/api/chat/me/locale'), respond: () => json({ locale: 'en' }) },
+    ]);
+    renderChatApp();
+    fireEvent.click(await screen.findByTestId('language-en'));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    await act(async () => answer(json({ ...me, locale: 'es' })));
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(document.cookie).toMatch(/NEXT_LOCALE=en/);
+    document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
+  });
+
+  it('offline, the choice stays on the device and is stored on the next start (review 2026-12-06)', async () => {
+    window.localStorage.clear();
+    document.cookie = 'NEXT_LOCALE=es; path=/';
+    window.history.replaceState(null, '', '/es/chat/settings');
+    let online = false;
+    const { calls } = mockFetch([
+      { match: on('GET', '/api/chat/me'), respond: () => json({ ...me, locale: 'es' }) },
+      { match: on('PUT', '/api/chat/me/locale'), respond: () => (online ? json({ locale: 'en' }) : json({ error: 'network' }, 503)) },
+    ]);
+    const view = renderChatApp();
+    fireEvent.click(await screen.findByTestId('language-en'));
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/me/locale'))).toHaveLength(1));
+    expect(JSON.parse(window.localStorage.getItem('doctiling-chat:prefs') ?? '{}').pendingLocale).toBe('en');
+    view.unmount();
+    online = true;
+    renderChatApp();
+    // The account still says es, but the pending choice wins and is sent again.
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    await waitFor(() => expect(calls.filter((c) => c.url.endsWith('/me/locale'))).toHaveLength(2));
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('doctiling-chat:prefs') ?? '{}').pendingLocale).toBeUndefined());
+    document.cookie = 'NEXT_LOCALE=; path=/; max-age=0';
+  });
 });

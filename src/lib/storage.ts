@@ -7,6 +7,8 @@
 export const PREFS_KEY = 'doctiling-chat:prefs';
 
 export type Prefs = {
+  /** A language chosen here that the account has not stored yet (offline); sent on the next start. */
+  pendingLocale?: 'es' | 'en';
   lastKbId?: string;
   iosHintDismissed?: boolean;
   /** How the base list is shown: flat (default) or grouped by the person's access. */
