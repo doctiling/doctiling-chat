@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.26.0 — el idioma de tu cuenta en todos los dispositivos, el editor a todo lo ancho (doctiling-web ≥ 0.109.0)
+
+- **El idioma es el de tu cuenta**: el chat lo lee al abrir y lo guarda al cambiarlo, así la app instalada en el
+  teléfono (que tiene sus propias cookies) muestra el idioma que elegiste en el studio o en otro dispositivo.
+- **El editor usa todo el ancho del teléfono**: el número del bloque va arriba, no en una columna al lado.
+
 ## 0.25.0 — editar con el editor del studio (doctiling-web ≥ 0.108.0)
 
 - **Nuevo punto de unión `renderEditor`**: el host presta su editor para el bloque que se edita. En el studio es el
