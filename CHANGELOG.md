@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.25.0 — editar con el editor del studio (doctiling-web ≥ 0.108.0)
+
+- **Nuevo punto de unión `renderEditor`**: el host presta su editor para el bloque que se edita. En el studio es el
+  mismo editor de siempre (texto con formato, menú de negrita, listas y enlaces, tablas y tareas), en el idioma del
+  chat; sin él, el chat muestra el campo de texto. El Markdown completo sigue a un toque.
+
 ## 0.24.2 — el editor se desplaza en el teléfono (doctiling-web ≥ 0.107.2)
 
 - **El editor de texto y el de tablas se desplazan en el teléfono.** El bloqueo de desplazamiento de la hoja del
