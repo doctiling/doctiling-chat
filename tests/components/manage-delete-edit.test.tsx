@@ -1,6 +1,6 @@
 // Web spec 045 FR-011 amendment 2026-12-05: delete a base (owner, double confirmation), delete and edit a document,
 // empty the inbox, create a base from a search that matched nothing.
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeleteKnowledgeBaseSheet } from '../../src/components/DeleteKnowledgeBaseSheet';
@@ -92,11 +92,14 @@ describe('SourceSheet — edit and delete', () => {
     ]);
     const user = userEvent.setup();
     renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
-    await screen.findByRole('cell', { name: 'Pan' });
-    expect(screen.queryByTestId('table-editor')).toBeNull();
+    // The reader shows the table without fields (cards on a phone).
+    const reader = await screen.findByTestId('table-editor');
+    expect(await within(reader).findByText('Pan')).toBeInTheDocument();
+    expect(within(reader).queryByRole('textbox')).toBeNull();
     await user.click(screen.getByTestId('source-edit'));
     const window_ = await screen.findByTestId('table-editor-window');
-    expect(await screen.findByTestId('table-editor')).toBeInTheDocument();
+    expect(await within(window_).findByRole('textbox', { name: 'Tarea, row 1' })).toHaveValue('Pan');
+    expect(window_).toHaveFocus(); // not "Close", whose tooltip covered the table
     expect(window_).toHaveTextContent('Pan'); // the document's title
   });
 });
@@ -125,6 +128,9 @@ describe('DocumentEditor', () => {
     const field = await screen.findByTestId('block-text');
     await waitFor(() => expect(field).toHaveFocus());
     expect(field).toHaveValue('## Horno\n\n200 grados.');
+    // Phone (owner 2026-12-06): the field stops at half the screen and scrolls inside; its actions sit above it.
+    expect(field.className).toMatch(/max-h-\[50dvh\].*overflow-y-auto/);
+    expect(screen.getByTestId('block-done').compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.change(field, { target: { value: '## Horno\n\n180 grados.' } });
     fireEvent.click(screen.getByTestId('block-done'));
     // A new block after the first one.

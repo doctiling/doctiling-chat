@@ -45,14 +45,21 @@ export function splitMarkdownBlocks(markdown: string): string[] {
   return out;
 }
 
-/** A block's text area: proportional type, grows with its text. */
+/**
+ * A block's text area: proportional type, grows with its text up to about half the screen, then scrolls inside.
+ * Owner 2026-12-06 (phone): an uncapped field of a long block was taller than the screen; with the keyboard up the
+ * finger was caught in it and nothing could scroll. Growing keeps the editor's scroll where it was.
+ */
 function BlockText({ value, onChange, label, onDone }: { value: string; onChange: (v: string) => void; label: string; onDone: () => void }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const scroller = el.closest('.scroll-area');
+    const top = scroller?.scrollTop ?? 0;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
+    if (scroller) scroller.scrollTop = top;
   }, [value]);
   React.useEffect(() => ref.current?.focus(), []);
   return (
@@ -69,7 +76,7 @@ function BlockText({ value, onChange, label, onDone }: { value: string; onChange
       aria-label={label}
       spellCheck
       rows={3}
-      className="block w-full resize-none overflow-hidden rounded-lg border border-ring bg-background px-3 py-2 text-[16px] leading-relaxed text-foreground outline-none"
+      className="block max-h-[50dvh] w-full resize-none overflow-y-auto overscroll-contain rounded-lg border border-ring bg-background px-3 py-2 text-[16px] leading-relaxed text-foreground outline-none"
       data-testid="block-text"
     />
   );
@@ -289,7 +296,7 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                           <div className="min-w-0 flex-1">
                             {active === block.key ? (
                               <div className="space-y-1">
-                                <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
+                                {/* Above the field, so they stay in sight with the keyboard up. */}
                                 <div className="flex justify-end gap-1">
                                   <IconButton label={t('editor.removeBlock')} onClick={() => removeBlock(block.key)} data-testid="block-remove">
                                     <Trash2 strokeWidth={1.75} />
@@ -298,6 +305,7 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                                     <Check strokeWidth={1.75} />
                                   </IconButton>
                                 </div>
+                                <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
                               </div>
                             ) : (
                               // A div, not a button: the block renders headings and lists, which a button may not contain.
