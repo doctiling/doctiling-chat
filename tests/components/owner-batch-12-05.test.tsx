@@ -38,7 +38,7 @@ describe('TableEditor', () => {
         match: on('POST', tableUrl),
         respond: (_u, init) => {
           const edit = JSON.parse(String(init.body));
-          if (edit.kind === 'update') current.rows[0].values = { ...current.rows[0].values, ...edit.values };
+          if (edit.kind === 'update') current.rows[0]!.values = { ...current.rows[0]!.values, ...edit.values };
           if (edit.kind === 'append') current.rows.push({ id: 'row_2', values: { Tarea: '', Estado: '', ...edit.values } });
           if (edit.kind === 'delete') current = { ...current, rows: current.rows.filter((r) => !edit.rowIds.includes(r.id)) };
           return json(current);
@@ -59,7 +59,7 @@ describe('TableEditor', () => {
     const posts = calls.filter((c) => c.init.method === 'POST').map((c) => JSON.parse(String(c.init.body)));
     expect(posts[1]).toEqual({ kind: 'append', values: { Tarea: 'Pagar luz' } });
 
-    await user.click(screen.getAllByTestId('table-row-delete')[1]);
+    await user.click(screen.getAllByTestId('table-row-delete')[1]!);
     await user.click(screen.getByTestId('table-row-delete-yes'));
     await waitFor(() => expect(screen.getAllByTestId('table-row')).toHaveLength(1));
   });

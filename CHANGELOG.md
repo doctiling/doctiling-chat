@@ -2,6 +2,17 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.23.0 — editar tablas, ocultar la lista de bases (doctiling-web ≥ 0.105.2)
+
+- **Editar una tabla desde el chat**: quien puede editar el documento cambia celdas según el tipo de columna (texto,
+  número, fecha, opciones, casilla), que se guardan al salir de la celda. También agrega filas desde una línea nueva y
+  elimina filas con confirmación. Una tabla bloqueada se puede leer, no cambiar.
+- **Ocultar la lista de bases** en el escritorio, con un botón a su derecha. Vuelve desde una franja angosta a la
+  izquierda, y el dispositivo lo recuerda.
+- **«Trabajando en una petición» ya no se queda pegado**: cuando termina un turno que escribió un documento, la lista
+  de bases vuelve a preguntar al servidor.
+- El editor manual abre con el cursor en el texto.
+
 ## 0.22.3 — el editor abre con el cursor en el texto (doctiling-web ≥ 0.104.1)
 
 - Al abrir el editor manual, el cursor va directo al texto. Antes quedaba en el botón cerrar y su tooltip «Cerrar»
