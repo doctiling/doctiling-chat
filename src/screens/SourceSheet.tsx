@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ArrowLeft, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
+import { TableEditor } from '../components/TableEditor';
 import { DocumentEditor } from '../components/DocumentEditor';
 import { useToast } from '../components/Toast';
 import { hasKey } from '../i18n';
@@ -139,6 +140,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
   }, [api, kbId, docId, version]);
 
   const canEdit = canWrite && doc?.type === 'text' && !!api.documentMarkdown;
+  const canEditTable = canWrite && doc?.type === 'database' && !!api.documentTable;
   const canDelete = canWrite && !!doc && !!api.deleteDocument;
 
   // Spec 045 FR-011 amendment 2026-12-05: to the trash after a confirmation; the server decides (403).
@@ -227,8 +229,15 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
       )}
       {doc && (
         <>
-          <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
-          <Markdown markdown={doc.markdown} />
+          {canEditTable && docId ? (
+            // Owner 2026-12-05: a table is edited in place (cells, rows) by whoever may edit it.
+            <TableEditor kbId={kbId} docId={docId} version={version} />
+          ) : (
+            <>
+              <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
+              <Markdown markdown={doc.markdown} />
+            </>
+          )}
         </>
       )}
     </>

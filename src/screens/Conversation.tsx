@@ -33,6 +33,7 @@ import {
 import { useChat } from '../lib/chat-context';
 import { useDocuments } from '../lib/documents';
 import { appliedSignals, emitLocal } from '../lib/realtime';
+import { announceKbsChanged } from '../lib/kbs-changed';
 import { useIsDesktop } from '../lib/media';
 import { canCreateDocuments } from '../lib/new-document';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
@@ -272,6 +273,9 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         runGuard.current = false;
         // Reconcile with the server's truth (ids, pending, persisted turns).
         if (sawDone || !controller.signal.aborted) void load();
+        // The base list may have reloaded mid-turn (a document the agent wrote) and still shows "working on a
+        // request": the turn is over, so it asks the server again (owner 2026-12-05).
+        announceKbsChanged();
       }
     },
     [api, kbId, t, language, push, errorText, load, documents, publicMode],

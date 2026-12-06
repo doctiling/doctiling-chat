@@ -782,5 +782,32 @@
         "body": "Wiki, chat público, instrucciones del agente, tokens MCP, configuración del chat y eliminar la base."
       }
     }
+  },
+  "sidebar": {
+    "hide": "Ocultar la lista de bases",
+    "show": "Mostrar la lista de bases"
+  },
+  "tableEditor": {
+    "loadFailed": "No se pudo cargar la tabla.",
+    "locked": "Su dueño bloqueó esta tabla: se puede leer, no cambiar.",
+    "actions": "Acciones",
+    "cell": "{column}, fila {row}",
+    "newCell": "Nueva fila: {column}",
+    "deleteRow": "Eliminar la fila {row}",
+    "deleteYes": "Eliminar",
+    "deleteNo": "No",
+    "addRow": "Agregar la fila",
+    "empty": "La tabla no tiene filas todavía. Escribe abajo y agrega la primera.",
+    "hint": "Los cambios de una celda se guardan al salir de ella.",
+    "errors": {
+      "table_locked": "Su dueño bloqueó esta tabla.",
+      "row_not_found": "Esa fila ya no existe; la tabla se actualizó.",
+      "invalid_category": "Ese valor no es una de las opciones de la columna.",
+      "invalid_value": "Ese valor no es válido para su columna.",
+      "unknown_column": "Esa columna ya no existe.",
+      "forbidden": "No tienes permiso para editar esta tabla.",
+      "network": "Sin conexión: el cambio no se guardó.",
+      "unknown": "No se pudo guardar el cambio."
+    }
   }
 }

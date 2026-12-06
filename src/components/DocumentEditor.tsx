@@ -33,6 +33,8 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   // The studio's "index automatically" device preference, shared with uploads and re-conversion.
   const [autoIndex, setAutoIndex] = React.useState(getAutoIndex);
   const guard = React.useRef(false);
+  const textRef = React.useRef<HTMLTextAreaElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
   const dirty = loaded !== null && text !== loaded.markdown;
 
   const messageFor = React.useCallback(
@@ -65,6 +67,11 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
     }
     void load();
   }, [open, load]);
+
+  // The cursor goes to the text once it is there, not to the close button (whose tooltip covered the switch).
+  React.useEffect(() => {
+    if (open && loaded && !preview) textRef.current?.focus();
+  }, [open, loaded, preview]);
 
   const save = async () => {
     if (!loaded || !dirty || guard.current || !api.saveDocumentMarkdown) return;
@@ -102,6 +109,12 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          ref={panelRef}
+          onOpenAutoFocus={(e) => {
+            // Focus stays inside the window (the panel itself) until the text loads and takes it.
+            e.preventDefault();
+            panelRef.current?.focus();
+          }}
           onKeyDown={onKeyDown}
           onEscapeKeyDown={(e) => {
             e.preventDefault();
@@ -182,6 +195,7 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                 </div>
               ) : (
                 <textarea
+                  ref={textRef}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   aria-label={t('editor.label')}

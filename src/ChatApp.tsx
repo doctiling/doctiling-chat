@@ -1,6 +1,10 @@
 'use client';
 
 import * as React from 'react';
+import { PanelLeftOpen } from 'lucide-react';
+import { BrandMark } from './components/BrandMark';
+import { IconButton } from './components/IconButton';
+import { useLanguage as useShellLanguage } from './i18n/use-language';
 import { InstallGate } from './components/InstallGate';
 import { ToastProvider } from './components/Toast';
 import { UpdateToast } from './components/UpdateToast';
@@ -14,7 +18,7 @@ import { ChatProvider, type ChatContextValue } from './lib/chat-context';
 import { useIsDesktop } from './lib/media';
 import { RenderCodeProvider, type RenderCode } from './lib/render-code';
 import { SpeechProvider } from './lib/speech';
-import { setPrefs } from './lib/storage';
+import { getPrefs, setPrefs } from './lib/storage';
 import { makePaths, navigate, useRoute, type Route } from './lib/router';
 import { applyTheme, watchSystemTheme } from './lib/theme';
 import { Conversation } from './screens/Conversation';
@@ -88,11 +92,28 @@ function useVisualViewportHeight() {
 // are the same as on a phone; only the shell differs.
 function DesktopShell({ route }: { route: Route }) {
   const kbId = route.name === 'conversation' || route.name === 'documents' || route.name === 'published' ? route.kbId : undefined;
+  const { t } = useShellLanguage();
+  // Owner 2026-12-05: the base list can be hidden (button at its right) and comes back from a thin rail, on
+  // every screen of the right column; the choice is remembered on this device.
+  const [collapsed, setCollapsed] = React.useState(() => getPrefs().sidebarCollapsed === true);
+  const toggle = (next: boolean) => {
+    setCollapsed(next);
+    setPrefs({ sidebarCollapsed: next });
+  };
   return (
     <div className="desktop-shell" data-testid="desktop-shell">
-      <div className="flex w-80 shrink-0 flex-col border-r border-border">
-        <KnowledgeBases variant="sidebar" selectedId={kbId} />
-      </div>
+      {collapsed ? (
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border py-2" data-testid="sidebar-rail">
+          <BrandMark className="h-8 w-8" />
+          <IconButton label={t('sidebar.show')} onClick={() => toggle(false)} data-testid="sidebar-show">
+            <PanelLeftOpen strokeWidth={1.75} />
+          </IconButton>
+        </div>
+      ) : (
+        <div className="flex w-80 shrink-0 flex-col border-r border-border">
+          <KnowledgeBases variant="sidebar" selectedId={kbId} onCollapse={() => toggle(true)} />
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         {route.name === 'conversation' && <Conversation key={route.kbId} kbId={route.kbId} docId={route.docId} />}
         {route.name === 'documents' && <Conversation key={route.kbId} kbId={route.kbId} docsOpen />}
