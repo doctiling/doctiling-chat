@@ -204,6 +204,9 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => (o ? onOpenChange(true) : requestClose())}>
       <DialogPrimitive.Portal>
+        {/* Its own overlay carries its own scroll lock. Without it the lock of the sheet underneath (the document on
+            a phone) stayed in charge and cancelled every scroll inside this window (owner report 2026-12-06). */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background" data-testid="document-editor-overlay" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           ref={panelRef}
@@ -320,7 +323,7 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                                   }
                                 }}
                                 aria-label={t('editor.editBlock', { n: i + 1 })}
-                                className="block w-full cursor-text rounded-lg border border-dashed border-transparent px-3 py-1 text-left hover:border-border hover:bg-muted/40 focus-visible:border-ring focus-visible:outline-none"
+                                className="block w-full min-w-0 cursor-text overflow-x-auto rounded-lg border border-dashed border-transparent px-3 py-1 text-left hover:border-border hover:bg-muted/40 focus-visible:border-ring focus-visible:outline-none"
                                 data-testid="block-view"
                               >
                                 {block.text.trim() ? <Markdown markdown={block.text} /> : <span className="text-sm text-muted-foreground">{t('editor.emptyBlock')}</span>}

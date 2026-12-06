@@ -109,6 +109,40 @@ const markdownMode = async () => {
   return screen.getByTestId('editor-text');
 };
 
+describe('editor windows over the document sheet (phone)', () => {
+  // Owner report 2026-12-06: on a phone nothing scrolled inside the editor. The sheet underneath kept its scroll lock,
+  // which cancels a scroll outside its own panel; each window now brings its own overlay, and with it its own lock.
+  it('a scroll inside the text editor is not cancelled', async () => {
+    mockFetch([
+      { match: on('GET', /\/documents\/d1$/), respond: () => json(doc) },
+      { match: on('GET', /\/documents\/d1\/content$/), respond: () => json({ title: 'Pan', markdown: 'A', version: 'v1', blocks: ['A'] }) },
+    ]);
+    const user = userEvent.setup();
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
+    await user.click(await screen.findByTestId('source-edit'));
+    await screen.findByTestId('editor-block');
+    const wheel = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+    screen.getByTestId('block-view').dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false); // red before the fix: the sheet's lock cancelled it
+  });
+
+  it('a scroll inside the table editor is not cancelled', async () => {
+    const table = { title: 'Tareas', locked: false, columns: [{ name: 'Tarea', type: 'text' }], rows: [{ id: 'r1', values: { Tarea: 'Pan' } }] };
+    mockFetch([
+      { match: on('GET', /\/documents\/d1$/), respond: () => json({ ...doc, type: 'database' }) },
+      { match: on('GET', /\/documents\/d1\/table$/), respond: () => json(table) },
+    ]);
+    const user = userEvent.setup();
+    renderApp(<SourceSheet kbId="kb1" docId="d1" onClose={() => {}} canWrite />);
+    await user.click(await screen.findByTestId('source-edit'));
+    const window_ = await screen.findByTestId('table-editor-window');
+    const field = await within(window_).findByRole('textbox', { name: 'Tarea, row 1' });
+    const wheel = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+    field.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
+  });
+});
+
 describe('DocumentEditor', () => {
   it('[TS-478] shows the blocks the server keeps; a tapped block becomes a field and the save sends the joined text (owner 2026-12-06)', async () => {
     const { calls } = mockFetch([
