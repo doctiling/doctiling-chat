@@ -171,3 +171,18 @@
 .typing-dot:nth-child(3) {
   animation-delay: 0.3s;
 }
+
+/* In the editor nothing may push the window sideways (it hides its sideways overflow on a phone): code and wide
+   blocks scroll in place, images fit, and long unbroken words wrap (review 2026-12-06). */
+[data-testid='document-editor'] pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+[data-testid='document-editor'] img,
+[data-testid='document-editor'] svg {
+  max-width: 100%;
+  height: auto;
+}
+[data-testid='document-editor'] [data-testid='editor-block'] {
+  overflow-wrap: anywhere;
+}
