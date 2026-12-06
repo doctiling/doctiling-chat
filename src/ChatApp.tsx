@@ -9,7 +9,7 @@ import { InstallGate } from './components/InstallGate';
 import { ToastProvider } from './components/Toast';
 import { UpdateToast } from './components/UpdateToast';
 import type { Language } from './i18n';
-import { LanguageProvider } from './i18n/use-language';
+import { LanguageProvider, readLocaleCookie, writeLocaleCookie } from './i18n/use-language';
 import { createChatApi } from './lib/api';
 import { createPublicChatApi } from './lib/public-api';
 import { createPublicHistory } from './lib/public-history';
@@ -38,7 +38,7 @@ import { Welcome } from './screens/Welcome';
 export type ChatAppProps = {
   /** Where the host mounts the chat, e.g. `/es/chat`. Own history router below it. */
   basePath: string;
-  /** UI language, decided by the host (URL segment). */
+  /** The host's locale (URL segment): the language until the person chose one (NEXT_LOCALE cookie). */
   locale: Language;
   /** Prefix for `/api/chat/*` calls; '' (default) = same origin, same session cookie. */
   apiBase?: string;
@@ -151,14 +151,21 @@ function Router({ basePath }: { basePath: string }) {
 export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref, signOutHref, version = 'dev', renderCode, publicChat, requireInstall = false }: ChatAppProps) {
   const base = basePath.replace(/\/+$/, '') || '/';
   const [disabled, setDisabled] = React.useState(false);
+  // A visitor of a public chat keeps the link's language; a member's choice is the studio's cookie.
+  const [language, setLanguageState] = React.useState<Language>(() => (publicChat ? locale : (readLocaleCookie() ?? locale)));
+  const setLanguage = React.useCallback((next: Language) => {
+    writeLocaleCookie(next);
+    setLanguageState(next);
+    if (typeof document !== 'undefined') document.documentElement.lang = next;
+  }, []);
   const publicSlug = publicChat?.slug;
   const getHumanToken = publicChat?.getHumanToken;
   const api = React.useMemo(
     () =>
       publicSlug
-        ? createPublicChatApi({ apiBase, slug: publicSlug, locale, history: createPublicHistory(), getHumanToken })
+        ? createPublicChatApi({ apiBase, slug: publicSlug, locale: language, history: createPublicHistory(), getHumanToken })
         : createChatApi({ apiBase, signInHref, onDisabled: () => setDisabled(true) }),
-    [apiBase, signInHref, publicSlug, locale, getHumanToken],
+    [apiBase, signInHref, publicSlug, language, getHumanToken],
   );
   // Being in the chat is the choice that makes a phone open the chat next time (spec 057); a tenant
   // whose chat is off has no chat to open, so its entry is the studio.
@@ -173,14 +180,14 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
     return watchSystemTheme();
   }, []);
   const value = React.useMemo<ChatContextValue>(
-    () => ({ basePath: base, locale, signInHref, studioHref, signOutHref, version, api, paths: makePaths(base), publicMode: !!publicSlug }),
-    [base, locale, signInHref, studioHref, signOutHref, version, api, publicSlug],
+    () => ({ basePath: base, locale: language, signInHref, studioHref, signOutHref, version, api, paths: makePaths(base), publicMode: !!publicSlug }),
+    [base, language, signInHref, studioHref, signOutHref, version, api, publicSlug],
   );
   return (
     <ChatProvider value={value}>
-      <LanguageProvider language={locale}>
+      <LanguageProvider language={language} setLanguage={publicSlug ? undefined : setLanguage}>
         <RenderCodeProvider value={renderCode}>
-          <SpeechProvider language={locale}>
+          <SpeechProvider language={language}>
             <ToastProvider>
               {publicSlug ? (
                 <PublicShell basePath={base} slug={publicSlug} />
