@@ -290,12 +290,14 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
             )}
             {loaded &&
               (mode === 'blocks' ? (
-                <div className="scroll-area safe-bottom h-full px-3 py-4 md:px-10">
+                <div className="scroll-area safe-bottom h-full overflow-x-hidden px-2 py-4 sm:px-3 md:px-10">
                   <ol className="mx-auto max-w-3xl space-y-1" aria-label={t('editor.blocksLabel')} data-testid="editor-blocks">
                     {blocks.map((block, i) => (
                       <li key={block.key} className="group" data-testid="editor-block">
-                        <div className="flex items-start gap-2">
-                          <span aria-hidden className="w-8 shrink-0 pt-2 text-right font-mono text-[11px] text-muted-foreground">
+                        {/* On a phone the number sits above the block, so the block gets the whole width (owner report
+                            2026-12-06: a column of numbers plus margins left the editor two thirds of the screen). */}
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-2">
+                          <span aria-hidden className="px-1 font-mono text-[11px] text-muted-foreground sm:w-8 sm:shrink-0 sm:px-0 sm:pt-2 sm:text-right">
                             #{i + 1}
                           </span>
                           <div className="min-w-0 flex-1">

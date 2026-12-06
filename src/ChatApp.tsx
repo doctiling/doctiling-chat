@@ -156,7 +156,7 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
   const [disabled, setDisabled] = React.useState(false);
   // A visitor of a public chat keeps the link's language; a member's choice is the studio's cookie.
   const [language, setLanguageState] = React.useState<Language>(() => (publicChat ? locale : (readLocaleCookie() ?? locale)));
-  const setLanguage = React.useCallback((next: Language) => {
+  const applyLanguage = React.useCallback((next: Language) => {
     writeLocaleCookie(next);
     setLanguageState(next);
     if (typeof document !== 'undefined') document.documentElement.lang = next;
@@ -169,6 +169,53 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
         ? createPublicChatApi({ apiBase, slug: publicSlug, locale: language, history: createPublicHistory(), getHumanToken })
         : createChatApi({ apiBase, signInHref, onDisabled: () => setDisabled(true) }),
     [apiBase, signInHref, publicSlug, language, getHumanToken],
+  );
+  // Owner report 2026-12-06: the choice lives on the account too, so an installed phone app (which keeps its own
+  // cookies) shows the language chosen in the studio or on another device. Read once per mount; a choice made on
+  // this device meanwhile wins over a late answer, and a choice the account could not store (offline) is kept on the
+  // device and stored on the next start.
+  const apiRef = React.useRef(api);
+  apiRef.current = api;
+  const chosenHere = React.useRef(false);
+  React.useEffect(() => {
+    if (publicSlug) return;
+    let cancelled = false;
+    const pending = getPrefs().pendingLocale;
+    if (pending === 'es' || pending === 'en') {
+      chosenHere.current = true;
+      applyLanguage(pending);
+      void apiRef.current.saveLocale?.(pending).then(
+        () => setPrefs({ pendingLocale: undefined }),
+        () => {},
+      );
+      return;
+    }
+    apiRef.current
+      .me()
+      .then((me) => {
+        if (cancelled || chosenHere.current) return;
+        if (me.locale === 'es' || me.locale === 'en') applyLanguage(me.locale);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [publicSlug, applyLanguage]);
+  const setLanguage = React.useCallback(
+    (next: Language) => {
+      chosenHere.current = true;
+      applyLanguage(next);
+      const save = apiRef.current.saveLocale;
+      if (!save) return;
+      setPrefs({ pendingLocale: next });
+      save(next).then(
+        () => {
+          if (getPrefs().pendingLocale === next) setPrefs({ pendingLocale: undefined });
+        },
+        () => {}, // stays pending: stored on the next start
+      );
+    },
+    [applyLanguage],
   );
   // Being in the chat is the choice that makes a phone open the chat next time (spec 057); a tenant
   // whose chat is off has no chat to open, so its entry is the studio.

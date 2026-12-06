@@ -95,6 +95,8 @@ export type MeView = {
   name: string | null;
   role: 'admin' | 'collaborator' | 'guest';
   tenant: { host: string; name: string };
+  /** The language the person chose on any device (web >= 0.109.0); null/absent = not chosen yet. */
+  locale?: 'es' | 'en' | null;
 };
 
 export type KnowledgeBaseItem = {
@@ -318,6 +320,8 @@ export type PushSubscriptionJson = { endpoint: string; keys: { p256dh: string; a
 export type ChatApi = {
   fetch: (path: string, init?: RequestInit) => Promise<Response>;
   me: () => Promise<MeView>;
+  /** Stores the chosen language on the account (web >= 0.109.0), so every device shows it. */
+  saveLocale?: (locale: 'es' | 'en') => Promise<void>;
   /** GET /api/me/timezone (studio route, same session). */
   timezone: () => Promise<TimezoneView>;
   /** PUT /api/me/timezone with `{ timezone }`; null = back to the instance zone. 400 `invalid_timezone`. */
@@ -431,6 +435,9 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     fetch: apiFetch,
     realtimeUrl: (kbId) => `${base}/api/realtime?kb=${encodeURIComponent(kbId)}`,
     me: () => apiJson<MeView>('/api/chat/me'),
+    saveLocale: async (locale) => {
+      await apiJson<{ locale: string }>('/api/chat/me/locale', { method: 'PUT', body: JSON.stringify({ locale }) });
+    },
     timezone: () => apiJson<TimezoneView>('/api/me/timezone'),
     setTimezone: (timezone) => apiJson<TimezoneView>('/api/me/timezone', { method: 'PUT', body: JSON.stringify({ timezone }) }),
     knowledgeBases: () => apiJson<{ items: KnowledgeBaseItem[] }>('/api/chat/knowledge-bases'),
