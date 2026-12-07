@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ArrowLeft, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, FileText, Loader2, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { TableEditor, TableEditorWindow } from '../components/TableEditor';
 import { DocumentEditor } from '../components/DocumentEditor';
@@ -12,6 +12,8 @@ import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
 import { Sheet } from '../components/Sheet';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type DocumentView } from '../lib/api';
+import { citationTarget } from '../lib/citations';
+import { useHash } from '../lib/router';
 import { useChat } from '../lib/chat-context';
 import { useIsDesktop } from '../lib/media';
 import { KEY_STEP, usePanelWidth } from '../lib/panel-width';
@@ -247,12 +249,62 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
           <TableEditor kbId={kbId} docId={docId} version={version} mode="read" />
         ) : (
           <>
-            <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
-            <Markdown markdown={doc.markdown} />
+            {doc.markdown.trim() ? (
+              <ListenControls id={`doc:${doc.id}`} text={speakableText(doc.markdown)} listenLabel={t('sourceSheet.listen')} />
+            ) : (
+              // QA 2026-12-07 (C11): a document with no text was a blank panel.
+              <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center" data-testid="source-empty">
+                <FileText className="mx-auto h-6 w-6 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+                <p className="mt-2 text-sm text-muted-foreground">{t(canEdit ? 'sourceSheet.emptyEditable' : 'sourceSheet.empty')}</p>
+                {canEdit && (
+                  <Button variant="outline" size="lg" className="mt-3 gap-2" onClick={() => setEditing(true)} data-testid="source-empty-edit">
+                    <Pencil strokeWidth={1.75} aria-hidden="true" />
+                    {t('sourceSheet.edit')}
+                  </Button>
+                )}
+              </div>
+            )}
+            {doc.blocks && doc.blocks.some((b) => b.trim()) ? (
+              // Block by block when the server says where each one starts, so a cited block can be found.
+              doc.blocks.map((block, i) =>
+                block.trim() ? (
+                  <div key={i} data-cite={`block-${i + 1}`} className="cite-target">
+                    <Markdown markdown={block} />
+                  </div>
+                ) : null,
+              )
+            ) : (
+              <Markdown markdown={doc.markdown} />
+            )}
           </>
         ))}
     </>
   );
+
+  // QA 2026-12-07 (C7): a citation of a block or a row opens the document on it and marks it for a moment.
+  const hash = useHash();
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const loadedId = doc?.id;
+  React.useEffect(() => {
+    const target = citationTarget(hash);
+    const root = bodyRef.current;
+    if (!target || !root || !loadedId) return;
+    let cleared = 0;
+    let tries = 0;
+    // The table of a document loads after the document itself: look again for a moment.
+    const find = () => {
+      const el = root.querySelector<HTMLElement>(`[data-cite="${target.kind}-${target.n}"]`);
+      if (!el) {
+        if (++tries < 20) cleared = window.setTimeout(find, 150);
+        return;
+      }
+      el.scrollIntoView?.({ block: 'center' });
+      el.setAttribute('data-cited', 'true');
+      cleared = window.setTimeout(() => el.removeAttribute('data-cited'), 2400);
+    };
+    find();
+    return () => window.clearTimeout(cleared);
+  }, [hash, loadedId, version]);
 
   if (desktop) {
     if (!docId) return null;
@@ -305,7 +357,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
             </IconButton>
           </div>
         </div>
-        <div className="scroll-area px-4 py-4">{body}</div>
+        <div className="scroll-area px-4 py-4" ref={bodyRef}>{body}</div>
         {extras}
       </aside>
     );
@@ -326,7 +378,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
           {t('sourceSheet.backToDocuments')}
         </button>
       )}
-      {body}
+      <div ref={bodyRef}>{body}</div>
     </Sheet>
     {extras}
     </>

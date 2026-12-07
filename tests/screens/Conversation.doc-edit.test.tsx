@@ -44,7 +44,7 @@ describe('the open document is the agent’s context', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByRole('textbox'), 'crear otra fila de ejemplo');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(posts).toEqual([{ query: 'crear otra fila de ejemplo', activeDocumentId: 'tbl' }]));
+    await waitFor(() => expect(posts).toEqual([{ query: 'crear otra fila de ejemplo', activeDocumentId: 'tbl', locale: 'en' }]));
   });
 
   it('without an open document nothing extra travels and no context pill shows', async () => {
@@ -58,7 +58,7 @@ describe('the open document is the agent’s context', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByRole('textbox'), 'hola');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(posts).toEqual([{ query: 'hola' }]));
+    await waitFor(() => expect(posts).toEqual([{ query: 'hola', locale: 'en' }]));
     expect(screen.queryByTestId('open-document-context')).not.toBeInTheDocument();
   });
 });

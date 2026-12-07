@@ -92,7 +92,7 @@ describe('@ mentions [TS-462]', () => {
     expect(within(screen.getByTestId('mention-chips')).getAllByRole('button')).toHaveLength(2);
     await user.type(box, 'please{Enter}');
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
-    expect(lastBody(calls)).toEqual({ query: 'Compare with please', referencedDocumentIds: ['d2', 'd1'] });
+    expect(lastBody(calls)).toEqual({ query: 'Compare with please', referencedDocumentIds: ['d2', 'd1'], locale: 'en' });
     // Chips are cleared after sending; the question shows the references as tags.
     await waitFor(() => expect(screen.queryByTestId('mention-chips')).not.toBeInTheDocument());
     const userTurn = screen.getAllByTestId('turn').find((t) => t.dataset.role === 'user')!;
@@ -119,7 +119,7 @@ describe('@ mentions [TS-462]', () => {
     expect(screen.queryByTestId('mention-chips')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
-    expect(lastBody(calls)).toEqual({ query: 'who reports to Ana?' });
+    expect(lastBody(calls)).toEqual({ query: 'who reports to Ana?', locale: 'en' });
     expect(screen.queryByTestId('turn-refs')).not.toBeInTheDocument();
   });
 

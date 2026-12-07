@@ -57,6 +57,9 @@ const uid = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}
 
 // Same state machine as web's useKbAgent, without Next: one run at a time per
 // screen (ref guard), AbortController to stop, no automatic reconnection.
+/** How close to the end of the conversation still counts as "reading the latest" (the list keeps following). */
+const STICK_TO_END_PX = 96;
+
 /** Web spec 094 FR-008: from this many messages of the person, suggest a fresh conversation. */
 export const LONG_CONVERSATION = 40;
 
@@ -185,11 +188,34 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
     void load();
   }, [load]);
 
+  const atEnd = React.useRef(true);
   const scrollToEnd = React.useCallback(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
+    atEnd.current = true;
   }, []);
   React.useEffect(scrollToEnd, [turns.length, live?.text, pending, scrollToEnd]);
+  // QA 2026-12-07 (C5): what lands under an answer after it (its sources, keep / undo, a job card, the listen
+  // button) grew the list without a new turn, and stayed cut off below the fold. While the reader is at the end,
+  // the list follows whatever makes it taller; once they scroll up to read, it leaves them there.
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const scroller = listRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || typeof ResizeObserver === 'undefined') return;
+    const onScroll = () => {
+      atEnd.current = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < STICK_TO_END_PX;
+    };
+    const observer = new ResizeObserver(() => {
+      if (atEnd.current) scroller.scrollTop = scroller.scrollHeight;
+    });
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    observer.observe(content);
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      observer.disconnect();
+    };
+  }, [loaded]);
 
   const run = React.useCallback(
     async (body: AgentBody) => {
@@ -217,7 +243,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       setLive({ ...state });
       let sawDone = false;
       try {
-        const res = await api.agent(kbId, body, controller.signal);
+        // QA 2026-12-07 (C3): the agent and the base's refusals answer in the chat's language, not the browser's.
+        const res = await api.agent(kbId, 'query' in body ? { ...body, locale: language } : body, controller.signal);
         reportNetworkSuccess();
         for await (const ev of readNdjson<AgentEvent>(res)) {
           switch (ev.status) {
@@ -435,7 +462,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         </p>
       )}
       <div className="scroll-area" ref={listRef}>
-        <div className="mx-auto w-full md:max-w-[760px]">
+        <div className="mx-auto w-full md:max-w-[760px]" ref={contentRef}>
         {!loaded && (
           <p role="status" className="px-4 py-8 text-center text-muted-foreground">
             {t('app.loading')}

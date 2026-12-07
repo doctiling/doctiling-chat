@@ -201,7 +201,7 @@ export function TableEditor({ kbId, docId, version = 0, mode = 'edit' }: Props) 
         )}
         <ul className="space-y-3">
           {table.rows.map((row, ri) => (
-            <li key={row.id} className="rounded-xl border border-border bg-card p-3" data-testid="table-row">
+            <li key={row.id} className="rounded-xl border border-border bg-card p-3" data-testid="table-row" data-cite={`row-${ri + 1}`}>
               <div className="mb-1 flex min-h-[36px] items-center justify-between gap-2">
                 <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{t('tableEditor.rowLabel', { row: ri + 1 })}</span>
                 {!readOnly && deleteControls(row.id, t('tableEditor.deleteRow', { row: ri + 1 }))}
@@ -278,7 +278,7 @@ export function TableEditor({ kbId, docId, version = 0, mode = 'edit' }: Props) 
           </thead>
           <tbody>
             {table.rows.map((row, ri) => (
-              <tr key={row.id} className="border-b border-border last:border-b-0" data-testid="table-row">
+              <tr key={row.id} className="border-b border-border last:border-b-0" data-testid="table-row" data-cite={`row-${ri + 1}`}>
                 {table.columns.map((c) => (
                   <td key={c.name} className="px-1 py-0.5 align-middle">
                     {mode === 'read' ? (

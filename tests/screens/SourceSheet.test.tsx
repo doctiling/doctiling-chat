@@ -23,6 +23,33 @@ describe('SourceSheet (T067)', () => {
     expect(screen.getByRole('heading', { name: 'Days' })).toBeInTheDocument();
   });
 
+  // QA 2026-12-07 (C7, C11): a cited block is found and marked; a document with no text says so.
+  it('opens on the cited block and marks it', async () => {
+    window.history.replaceState(null, '', '/kb/kb-pol/doc/d2#block-2');
+    mockFetch([
+      {
+        match: on('GET', /\/documents\/d2$/),
+        respond: () => json({ id: 'd2', title: 'Policy', type: 'text', markdown: 'Uno\n\nDos\n\nTres', blocks: ['Uno', 'Dos', 'Tres'], updatedAt: 1 }),
+      },
+    ]);
+    renderApp(<SourceSheet kbId="kb-pol" docId="d2" onClose={() => {}} />);
+    const cited = await waitFor(() => {
+      const el = document.querySelector('[data-cite="block-2"]');
+      expect(el).not.toBeNull();
+      expect(el).toHaveAttribute('data-cited', 'true');
+      return el!;
+    });
+    expect(cited).toHaveTextContent('Dos');
+    expect(document.querySelector('[data-cite="block-1"]')).not.toHaveAttribute('data-cited');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('a document with no content says so instead of a blank panel', async () => {
+    mockFetch([{ match: on('GET', /\/documents\/d3$/), respond: () => json({ id: 'd3', title: 'Notas', type: 'text', markdown: '', updatedAt: 1 }) }]);
+    renderApp(<SourceSheet kbId="kb-pol" docId="d3" onClose={() => {}} />, { language: 'es' });
+    expect(await screen.findByTestId('source-empty')).toHaveTextContent('todavía no tiene contenido');
+  });
+
   it('403 → permission notice (TS-412)', async () => {
     mockFetch([{ match: on('GET', /\/documents\/private$/), respond: () => json({ error: 'forbidden', messageKey: 'x' }, 403) }]);
     renderApp(<SourceSheet kbId="kb-pol" docId="private" onClose={() => {}} />, { language: 'es' });

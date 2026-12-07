@@ -2,6 +2,21 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.28.0 — brechas del QA del 2026-12-07 (doctiling-web ≥ 0.112.0)
+
+- **Las citas llevan al lugar citado**: el enlace de un bloque o de una fila abre el documento en ese bloque o fila
+  y lo resalta un momento. Las marcas «[1]» de una respuesta ahora son enlaces a su fuente, y cada fuente lleva su
+  número.
+- **El chat responde en su idioma**: la pregunta viaja con el idioma del chat, así el agente y los rechazos de la
+  base (mensaje muy largo, regla de bloqueo) no salen en el idioma del navegador.
+- **La conversación sigue hasta el final**: lo que aparece bajo una respuesta después de ella (fuentes, mantener /
+  deshacer, la tarjeta de un trabajo, el botón de escuchar) ya no queda cortado.
+- **Trabajos programados**: el horario se lee en palabras («cada lunes a las 8:00») y un trabajo se elimina desde el
+  chat, con confirmación. Editarlo sigue siendo en el estudio.
+- **Editor**: al tocar un bloque, el cursor queda dentro del editor.
+- **Un documento sin contenido lo dice**, con el botón para escribirlo, en vez de un panel en blanco.
+- El recorrido ya no promete sugerencias de seguimiento en cada respuesta (solo existen en modo Dialogar).
+
 ## 0.27.0 — trabajos programados en el chat (doctiling-web ≥ 0.110.0)
 
 - **Trabajos programados en el chat**: el menú de la base muestra sus trabajos con su estado, horario y próxima

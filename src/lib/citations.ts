@@ -23,9 +23,20 @@ export type CitationLabels = {
   fallbackLabel?: string;
   /** How `doc:ID#block-N` names the block (web spec 059, nb/86): "bloque 3". */
   blockLabel?: (n: number) => string;
+  /** How `doc:ID#fila-N` names the row of a table: "fila 2". Absent = as the model wrote it. */
+  rowLabel?: (n: number) => string;
 };
 
 const BLOCK_ENTITY = /^block-(\d+)$/;
+const ROW_ENTITY = /^(?:fila|row)-(\d+)$/i;
+
+/** The place inside a document a citation points at, as the fragment of its link (`#block-3`, `#row-2`). */
+export type CitationTarget = { kind: 'block' | 'row'; n: number };
+
+export function citationTarget(hash: string): CitationTarget | null {
+  const m = /^#?(block|row)-(\d+)$/.exec(hash);
+  return m ? { kind: m[1] as 'block' | 'row', n: Number(m[2]) } : null;
+}
 
 export function linkifyDocCitations(
   markdown: string,
@@ -47,11 +58,18 @@ export function linkifyDocCitations(
       if (!ID_LIKE.test(id)) return m.replace(STRAY, '').replace(/^\[\[(.*)\]\]$|^\[(.*)\]$/, '$1$2');
       const part = entity?.trim();
       const block = part ? BLOCK_ENTITY.exec(part) : null;
-      const shown = block ? (labels.blockLabel?.(Number(block[1])) ?? `#${block[1]}`) : part;
+      const row = part && !block ? ROW_ENTITY.exec(part) : null;
+      const shown = block
+        ? (labels.blockLabel?.(Number(block[1])) ?? `#${block[1]}`)
+        : row
+          ? (labels.rowLabel?.(Number(row[1])) ?? part)
+          : part;
       const text = shown ? `${label(id, title)} › ${shown}` : label(id, title);
-      return `[${text}](${hrefFor(id)})`;
+      // QA 2026-12-07 (C7): the link of a cited block or row opens the document on it, not at its top.
+      const fragment = block ? `#block-${block[1]}` : row ? `#row-${row[1]}` : '';
+      return `[${text}](${hrefFor(id)}${fragment})`;
     });
-  return tidyCitationResidue(linked).replace(/\u0000(\d+)\u0000/g, (_m, i: string) => fences[Number(i)] ?? '');
+  return linkFootnotes(tidyCitationResidue(linked)).replace(/\u0000(\d+)\u0000/g, (_m, i: string) => fences[Number(i)] ?? '');
 }
 
 const MD_LINK = /\[[^\]\n]*\]\([^)\s]*\)/g;
@@ -75,6 +93,32 @@ function tidyCitationResidue(markdown: string): string {
   });
   parts.push(clean(markdown.slice(last), true, false));
   return parts.join('');
+}
+
+const FOOTNOTE = /\[(\d{1,2})\](?!\()/g;
+
+/**
+ * QA 2026-12-07 (C7): the model marks its claims "[1] … [2]" and lists the sources at the end; the numbers were
+ * dead text that matched nothing on screen. When the reply closes with a list of links at least as long as its
+ * highest mark, each mark becomes a link to its source and each source carries its number. Anything else (marks
+ * with no list, a list shorter than the marks) is left as written.
+ */
+function linkFootnotes(markdown: string): string {
+  const links = [...markdown.matchAll(MD_LINK)];
+  if (links.length === 0) return markdown;
+  const inLink = (i: number) => links.some((l) => i >= (l.index ?? 0) && i < (l.index ?? 0) + l[0].length);
+  const marks = [...markdown.matchAll(FOOTNOTE)].filter((m) => !inLink(m.index ?? 0));
+  if (marks.length === 0) return markdown;
+  const lastMark = marks[marks.length - 1]!;
+  const sources = links.filter((l) => (l.index ?? 0) > (lastMark.index ?? 0));
+  const highest = Math.max(...marks.map((m) => Number(m[1])));
+  if (sources.length === 0 || highest > sources.length || marks.some((m) => Number(m[1]) < 1)) return markdown;
+  const hrefOf = (l: RegExpMatchArray) => /\]\(([^)\s]*)\)$/.exec(l[0])?.[1] ?? '';
+  const edits: { start: number; end: number; text: string }[] = [
+    ...marks.map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, text: `[(${m[1]})](${hrefOf(sources[Number(m[1]) - 1]!)})` })),
+    ...sources.map((l, i) => ({ start: l.index ?? 0, end: (l.index ?? 0) + l[0].length, text: l[0].replace(/^\[/, `[(${i + 1}) `) })),
+  ].sort((a, b) => b.start - a.start);
+  return edits.reduce((acc, e) => acc.slice(0, e.start) + e.text + acc.slice(e.end), markdown);
 }
 
 export function citedDocumentIds(markdown: string): string[] {
