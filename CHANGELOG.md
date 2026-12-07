@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.29.1 — segunda pasada del QA del 2026-12-07
+
+- **Las notificaciones de un dispositivo se pueden desactivar**: después de activarlas, el panel de notificaciones
+  dice que el dispositivo las recibe y ofrece «Desactivar». Antes no había vuelta atrás desde el chat.
+- **Un turno detenido ya no deja una burbuja vacía**: si el agente no llegó a escribir, la burbuja lo dice.
+
 ## 0.29.0 — editar trabajos, fuentes siempre, sugerencias en todo modo (doctiling-web ≥ 0.113.0)
 
 - **Editar un trabajo programado desde el chat**: nombre, instrucciones y horario (todos los días, una vez por semana

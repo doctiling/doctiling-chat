@@ -422,6 +422,8 @@ export type ChatApi = {
   /** Web spec 095: the server's VAPID public key (null = push off) and this device's subscription. */
   pushKey?: () => Promise<string | null>;
   subscribePush?: (subscription: PushSubscriptionJson) => Promise<void>;
+  /** Forgets this device's subscription; resolves to whether the server knew it. */
+  unsubscribePush?: (endpoint: string) => Promise<boolean>;
 };
 
 export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo }: ChatApiConfig): ChatApi {
@@ -542,6 +544,8 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     subscribePush: async (subscription) => {
       await apiJson<{ ok: true }>('/api/chat/me/push', { method: 'POST', body: JSON.stringify({ subscription }) });
     },
+    unsubscribePush: async (endpoint) =>
+      (await apiJson<{ ok: boolean }>('/api/chat/me/push', { method: 'DELETE', body: JSON.stringify({ endpoint }) })).ok,
     chatSettings: (kbId) => apiJson<ChatSettingsView>(`${kb(kbId)}/chat-settings`),
     setChatSettings: async (kbId, config) => {
       await apiJson<{ ok: true }>(`${kb(kbId)}/chat-settings`, { method: 'PUT', body: JSON.stringify({ config }) });

@@ -5,8 +5,13 @@ import { resetRealtime } from '../../src/lib/realtime';
 import { stubEventSource } from '../helpers/event-source';
 import { json, mockFetch, on, renderApp } from '../helpers/render';
 
-const push = vi.hoisted(() => ({ offer: vi.fn(async () => false), enable: vi.fn(async () => 'enabled') }));
-vi.mock('../../src/lib/push', () => ({ shouldOfferPush: push.offer, enablePush: push.enable }));
+const push = vi.hoisted(() => ({
+  offer: vi.fn(async () => false),
+  enable: vi.fn(async () => 'enabled'),
+  on: vi.fn(async () => false),
+  disable: vi.fn(async () => true),
+}));
+vi.mock('../../src/lib/push', () => ({ shouldOfferPush: push.offer, enablePush: push.enable, pushIsOn: push.on, disablePush: push.disable }));
 
 const alert = {
   id: 'a1',
@@ -33,6 +38,8 @@ let es: ReturnType<typeof stubEventSource>;
 beforeEach(() => {
   es = stubEventSource();
   push.offer.mockResolvedValue(false);
+  push.on.mockResolvedValue(false);
+  push.disable.mockResolvedValue(true);
   window.history.replaceState(null, '', '/es/chat/kb');
 });
 afterEach(() => resetRealtime());
@@ -103,6 +110,31 @@ describe('InboxButton (web spec 095)', () => {
     await waitFor(() => expect(push.enable).toHaveBeenCalled());
     expect(await screen.findByText('Notifications are on for this device.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Turn on notifications on this device' })).not.toBeInTheDocument();
+  });
+
+  // QA 2026-12-07: a device that was turned on had no way back.
+  it('lets a subscribed device turn push off, and offers it again', async () => {
+    routes([]);
+    push.on.mockResolvedValue(true);
+    renderApp(<InboxButton />);
+    fireEvent.click(screen.getByTestId('inbox-open'));
+    expect(await screen.findByTestId('inbox-push-on')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(push.disable).toHaveBeenCalled());
+    expect(await screen.findByText('Notifications turned off on this device.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Turn on notifications on this device' })).toBeInTheDocument();
+    expect(screen.queryByTestId('inbox-push-on')).not.toBeInTheDocument();
+  });
+
+  it('keeps the device on and says so when turning off fails', async () => {
+    routes([]);
+    push.on.mockResolvedValue(true);
+    push.disable.mockResolvedValue(false);
+    renderApp(<InboxButton />);
+    fireEvent.click(screen.getByTestId('inbox-open'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+    expect(await screen.findByText('Notifications could not be turned off on this device. Try again later.')).toBeInTheDocument();
+    expect(screen.getByTestId('inbox-push-on')).toBeInTheDocument();
   });
 
   it('is not there in the public chat', () => {

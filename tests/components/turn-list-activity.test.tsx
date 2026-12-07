@@ -60,3 +60,19 @@ describe('TurnList — reading activity grouped by document', () => {
     expect(lines[1]).not.toHaveAttribute('aria-live');
   });
 });
+
+// QA 2026-12-07: a turn stopped before its first word left an empty bubble.
+describe('TurnList — a turn with no written answer', () => {
+  it('says the agent wrote nothing instead of showing an empty bubble', () => {
+    renderApp(
+      <TurnList turns={[{ id: 'a1', role: 'agent', content: '', activity: [read('Manual')] }]} live={null} hrefFor={(id) => `#${id}`} onOpenDoc={noop} />,
+    );
+    expect(screen.getByTestId('turn-no-answer')).toHaveTextContent('The agent did not get to write an answer.');
+  });
+
+  it('a written answer shows as before', () => {
+    renderApp(<TurnList turns={[{ id: 'a1', role: 'agent', content: 'done' }]} live={null} hrefFor={(id) => `#${id}`} onOpenDoc={noop} />);
+    expect(screen.queryByTestId('turn-no-answer')).not.toBeInTheDocument();
+    expect(screen.getByText('done')).toBeInTheDocument();
+  });
+});

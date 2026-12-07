@@ -134,7 +134,14 @@ function Bubble({
         </div>
       ) : (
         <div className="w-full max-w-full rounded-2xl rounded-bl-md bg-card px-4 py-3 text-card-foreground">
-          <Markdown markdown={rendered} onInternalLink={onOpenDoc} />
+          {split.text.trim() ? (
+            <Markdown markdown={rendered} onInternalLink={onOpenDoc} />
+          ) : (
+            // A turn stopped before its first word used to leave an empty bubble (QA 2026-12-07).
+            <p className="text-xs italic text-muted-foreground" data-testid="turn-no-answer">
+              {t('conversation.noAnswer')}
+            </p>
+          )}
         </div>
       )}
       {!isUser && turn.interrupted && (
