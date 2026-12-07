@@ -84,6 +84,33 @@ function BlockText({ value, onChange, label, onDone }: { value: string; onChange
 }
 
 /**
+ * QA 2026-12-07 (C8): tapping a block opened the studio's editor without the caret in it — a second tap was needed
+ * to write. The editor is the host's and mounts on its own time, so its editable area is looked for until it shows.
+ */
+function RichEditorFocus({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    let tries = 0;
+    let timer = 0;
+    const focus = () => {
+      const root = ref.current;
+      if (!root) return;
+      if (root.contains(document.activeElement) && document.activeElement !== root) return;
+      const field = root.querySelector<HTMLElement>('[contenteditable="true"], textarea, input:not([type="hidden"])');
+      if (field) field.focus();
+      else if (++tries < 20) timer = window.setTimeout(focus, 50);
+    };
+    focus();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div ref={ref} className="min-w-0" data-testid="block-rich-editor">
+      {children}
+    </div>
+  );
+}
+
+/**
  * Web spec 045 FR-011 amendment 2026-12-05: a text document edited by hand in a full-screen window (phone and
  * desktop). Owner 2026-12-06: it is edited block by block, like the studio — each block reads as text and turns
  * into a field when tapped; "+" adds one between two, the bin removes one. The whole Markdown stays one tap away.
@@ -314,9 +341,9 @@ export function DocumentEditor({ kbId, docId, open, onOpenChange, onSaved }: Pro
                                 </div>
                                 {renderEditor ? (
                                   // The studio's editor, lent by the host: formatted text, no Markdown in sight.
-                                  <div className="min-w-0" data-testid="block-rich-editor">
+                                  <RichEditorFocus>
                                     {renderEditor({ value: block.text, onChange: (v) => editBlock(block.key, v), language, label: t('editor.blockLabel', { n: i + 1 }) })}
-                                  </div>
+                                  </RichEditorFocus>
                                 ) : (
                                   <BlockText value={block.text} onChange={(v) => editBlock(block.key, v)} onDone={() => setActive(null)} label={t('editor.blockLabel', { n: i + 1 })} />
                                 )}

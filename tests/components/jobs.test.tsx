@@ -45,6 +45,30 @@ describe('JobsSheet', () => {
     expect(screen.getByTestId('job-pause')).toBeInTheDocument();
   });
 
+  // QA 2026-12-07 (C9): the schedule reads in words, and a job is removed from the chat after a confirmation.
+  it('shows the schedule in words and deletes a job once confirmed', async () => {
+    let current = [{ ...paused }];
+    const { calls } = mockFetch([
+      { match: on('GET', jobsUrl), respond: () => json({ canManage: true, jobs: current }) },
+      {
+        match: on('DELETE', /\/kb1\/jobs\/j1$/),
+        respond: () => {
+          current = [];
+          return json({ ok: true });
+        },
+      },
+    ]);
+    renderApp(<JobsSheet kbId="kb1" open onOpenChange={() => {}} />, { language: 'es' });
+    const row = await screen.findByTestId('job-row');
+    expect(within(row).getByTestId('job-schedule')).toHaveTextContent('cada lunes a las 8:00');
+    expect(row).not.toHaveTextContent('0 8 * * 1');
+    fireEvent.click(within(row).getByTestId('job-delete'));
+    expect(calls.some((c) => c.init.method === 'DELETE')).toBe(false);
+    fireEvent.click(await screen.findByTestId('job-delete-yes'));
+    await waitFor(() => expect(screen.getByTestId('jobs-empty')).toBeInTheDocument());
+    expect(calls.some((c) => c.init.method === 'DELETE' && /\/kb1\/jobs\/j1$/.test(c.url))).toBe(true);
+  });
+
   it('someone who does not manage the base is told who does, and sees no controls', async () => {
     mockFetch([{ match: on('GET', jobsUrl), respond: () => json({ canManage: false, jobs: [] }) }]);
     renderApp(<JobsSheet kbId="kb1" open onOpenChange={() => {}} />, { language: 'es' });

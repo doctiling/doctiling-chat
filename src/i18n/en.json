@@ -187,6 +187,7 @@
     "listenResume": "Resume reading",
     "listenStop": "Stop reading",
     "blockLink": "block {n}",
+    "rowLink": "row {n}",
     "interrupted": "The connection dropped and this answer is incomplete. Send the question again.",
     "openDocument": "Open: {title}",
     "openDocumentHint": "The agent knows this document is open: “this table”, “another row” or “this paragraph” refer to it.",
@@ -207,6 +208,8 @@
     "startNew": "Start a new one"
   },
   "sourceSheet": {
+    "empty": "This document has no content yet.",
+    "emptyEditable": "This document has no content yet. Write it by hand or ask the agent to fill it in.",
     "title": "Source",
     "loading": "Opening the document…",
     "forbidden": "You do not have permission to read this document.",
@@ -473,7 +476,7 @@
         "body": "Ask anything; the conversation keeps the context.",
         "points": {
           "a": "Mention documents with @ to focus the answer.",
-          "b": "Follow-up suggestions at the end of each answer.",
+          "b": "Ask for changes to the open document; you can keep them or undo them.",
           "c": "Listen to answers aloud while you do something else."
         }
       },
@@ -815,6 +818,14 @@
     "newRow": "New row"
   },
   "jobs": {
+    "delete": "Delete \"{name}\"",
+    "deleteConfirm": {
+      "title": "Delete \"{name}\"?",
+      "body": "It stops being scheduled. Its history is kept until the retention ends. To change its schedule or instructions, edit it in the studio.",
+      "confirm": "Delete"
+    },
+    "deleted": "\"{name}\" was deleted.",
+    "editInStudio": "Edited in the studio, under Automations.",
     "title": "Scheduled jobs",
     "description": "What this base's agent does on its own, on a schedule.",
     "empty": "This base has no scheduled jobs. Ask the agent for one, for example: \"every Monday at 8 summarize what is new\".",

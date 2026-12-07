@@ -206,6 +206,8 @@ export type DocumentView = {
   type: 'text' | 'database' | 'graph';
   markdown: string;
   updatedAt: number | null;
+  /** A text document block by block (web >= 0.112.0): block n is `blocks[n - 1]`, so a citation opens on it. */
+  blocks?: string[];
 };
 
 /** One row of GET …/documents: only what the person may read, variants flattened under `parentTitle`. */
@@ -240,7 +242,14 @@ export type GenerateEvent =
 export type IndexResult = { id: string; ok: boolean; reason?: 'forbidden' | 'not_found' | 'index_failed' };
 
 export type AgentBody =
-  | { query: string; referencedDocumentIds?: string[]; /** The document open next to the chat (web spec 086 extension). */ activeDocumentId?: string }
+  | {
+      query: string;
+      referencedDocumentIds?: string[];
+      /** The document open next to the chat (web spec 086 extension). */
+      activeDocumentId?: string;
+      /** The chat's language: the agent's reply and the base's refusals come in it, whatever the browser prefers. */
+      locale?: 'es' | 'en';
+    }
   | { resume: { pendingId: string; approved: boolean } };
 
 /**
@@ -341,6 +350,8 @@ export type ChatApi = {
   jobs?: (kbId: string) => Promise<ChatJobs>;
   /** Activates or pauses a job (owner or admin; the studio's validation). */
   setJobStatus?: (kbId: string, jobId: string, status: 'active' | 'paused') => Promise<void>;
+  /** Remove a scheduled job (web >= 0.112.0); owners and admins only. Its run history stays until the retention ends. */
+  deleteJob?: (kbId: string, jobId: string) => Promise<void>;
   /** GET /api/me/timezone (studio route, same session). */
   timezone: () => Promise<TimezoneView>;
   /** PUT /api/me/timezone with `{ timezone }`; null = back to the instance zone. 400 `invalid_timezone`. */
@@ -455,6 +466,9 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     realtimeUrl: (kbId) => `${base}/api/realtime?kb=${encodeURIComponent(kbId)}`,
     me: () => apiJson<MeView>('/api/chat/me'),
     jobs: (kbId) => apiJson<ChatJobs>(`${kb(kbId)}/jobs`),
+    deleteJob: async (kbId, jobId) => {
+      await apiJson<{ ok: boolean }>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
+    },
     setJobStatus: async (kbId, jobId, status) => {
       await apiJson<{ status: string }>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
     },

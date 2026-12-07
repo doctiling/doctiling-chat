@@ -1,11 +1,15 @@
 import * as React from 'react';
-import { CalendarClock, Loader2 } from 'lucide-react';
+import { CalendarClock, Loader2, Trash2 } from 'lucide-react';
+import { Button } from '@doctiling/ui/atoms/button';
+import { IconButton } from './IconButton';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type ChatJob, type ChatJobs } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { describeCron } from '../lib/cron-text';
+import type { Language } from '../i18n';
 
 /**
  * Web spec 045 FR-011 amendment 2026-12-06 d: the scheduled jobs of a base, in the chat as in the studio's automations
@@ -54,7 +58,35 @@ export function useKbJobs(kbId: string, enabled = true) {
     }
   };
 
-  return { data, failed, busy, reload, setStatus, available: !!api.jobs };
+  // QA 2026-12-07 (C9): a job proposed here could only be removed from the studio.
+  const remove = async (job: Pick<ChatJob, 'id' | 'name'>): Promise<boolean> => {
+    if (!api.deleteJob || guard.current) return false;
+    guard.current = true;
+    setBusy(job.id);
+    try {
+      await api.deleteJob(kbId, job.id);
+      push({ message: t('jobs.deleted', { name: job.name }) });
+      await reload();
+      return true;
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) {
+        const key = `jobs.errors.${e instanceof ApiError ? e.code : 'unknown'}`;
+        push({ message: hasKey(language, key) ? t(key) : t('jobs.errors.unknown'), kind: 'error', duration: 8000 });
+      }
+      return false;
+    } finally {
+      guard.current = false;
+      setBusy(null);
+    }
+  };
+
+  return { data, failed, busy, reload, setStatus, remove, canDelete: !!api.deleteJob, available: !!api.jobs };
+}
+
+/** The schedule in words when it can be said ("cada lunes a las 8:00"); the cron expression otherwise. */
+function Schedule({ cron, language }: { cron: string; language: string }) {
+  const words = describeCron(cron, language === 'es' ? 'es' : ('en' satisfies Language));
+  return words ? <span data-testid="job-schedule">{words}</span> : <span className="font-mono" data-testid="job-schedule">{cron}</span>;
 }
 
 function nextRun(iso: string | null, language: string): string | null {
@@ -97,8 +129,10 @@ function JobAction({ job, busy, onSet }: { job: ChatJob; busy: boolean; onSet: (
 
 export function JobsSheet({ kbId, open, onOpenChange }: { kbId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, language } = useLanguage();
-  const { data, failed, busy, setStatus } = useKbJobs(kbId, open);
+  const { data, failed, busy, setStatus, remove, canDelete } = useKbJobs(kbId, open);
+  const [confirming, setConfirming] = React.useState<ChatJob | null>(null);
   return (
+    <>
     <Sheet open={open} onOpenChange={onOpenChange} heading={t('jobs.title')} description={t('jobs.description')}>
       <div data-testid="jobs-sheet">
         {!data && !failed && (
@@ -135,19 +169,53 @@ export function JobsSheet({ kbId, open, onOpenChange }: { kbId: string; open: bo
                         <StatusBadge job={job} />
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        <span className="font-mono">{job.cron}</span> · {job.timezone}
+                        <Schedule cron={job.cron} language={language} /> · {job.timezone}
                         {next ? ` · ${t('jobs.next', { when: next })}` : ''}
                       </p>
                     </div>
                     <JobAction job={job} busy={busy === job.id} onSet={(s) => void setStatus(job, s)} />
+                    {canDelete && (
+                      <IconButton label={t('jobs.delete', { name: job.name })} disabled={busy === job.id} onClick={() => setConfirming(job)} data-testid="job-delete">
+                        <Trash2 strokeWidth={1.75} />
+                      </IconButton>
+                    )}
                   </div>
                 </li>
               );
             })}
           </ul>
         )}
+        {data && data.canManage && data.jobs.length > 0 && <p className="pt-2 text-xs text-muted-foreground">{t('jobs.editInStudio')}</p>}
       </div>
     </Sheet>
+    <Sheet
+      open={!!confirming}
+      onOpenChange={(o) => !o && setConfirming(null)}
+      heading={t('jobs.deleteConfirm.title', { name: confirming?.name ?? '' })}
+      description={t('jobs.deleteConfirm.body')}
+    >
+      <div className="grid grid-cols-2 gap-2 pt-2" data-testid="job-delete-confirm">
+        <Button variant="outline" size="lg" className="px-4" onClick={() => setConfirming(null)}>
+          {t('app.cancel')}
+        </Button>
+        <Button
+          variant="destructive"
+          size="lg"
+          className="px-4"
+          disabled={!!confirming && busy === confirming.id}
+          onClick={() => {
+            const job = confirming;
+            if (!job) return;
+            void remove(job).then((ok) => ok && setConfirming(null));
+          }}
+          data-testid="job-delete-yes"
+        >
+          <Trash2 strokeWidth={1.75} aria-hidden="true" />
+          {t('jobs.deleteConfirm.confirm')}
+        </Button>
+      </div>
+    </Sheet>
+    </>
   );
 }
 

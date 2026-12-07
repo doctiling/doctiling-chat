@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citedDocumentIds, linkifyDocCitations } from '../../src/lib/citations';
+import { citationTarget, citedDocumentIds, linkifyDocCitations } from '../../src/lib/citations';
 
 const hrefFor = (id: string) => `/es/chat/kb/kb1/doc/${id}`;
 
@@ -65,7 +65,7 @@ describe('block citations', () => {
   it('TS-1076: doc:ID#block-N "Title" reads as the document and the block, and opens the document', () => {
     const labels = { blockLabel: (n: number) => `bloque ${n}` };
     expect(linkifyDocCitations('Plazo de 30 días [1] doc:kb1-g7#block-3 "Guía".', hrefFor, labels)).toBe(
-      'Plazo de 30 días [Guía › bloque 3](/es/chat/kb/kb1/doc/kb1-g7).',
+      'Plazo de 30 días [Guía › bloque 3](/es/chat/kb/kb1/doc/kb1-g7#block-3).',
     );
   });
 
@@ -90,5 +90,32 @@ describe('real titles and residue (doctiling-web spec 082 US5)', () => {
 
   it('a titled citation counts as cited', () => {
     expect(citedDocumentIds('Ver "Alfa" (doc:kb1-a1).')).toEqual(['kb1-a1']);
+  });
+});
+
+// QA 2026-12-07 (C7): a citation opens its document on the cited block or row, and "[1]" marks lead somewhere.
+describe('citation targets and footnote marks', () => {
+  const labels = { blockLabel: (n: number) => `bloque ${n}`, rowLabel: (n: number) => `fila ${n}` };
+
+  it('a cited block or row travels in the link as a fragment, with a readable name', () => {
+    expect(linkifyDocCitations('ver doc:a1#block-3 "Alfa"', hrefFor, labels)).toBe('ver [Alfa › bloque 3](/es/chat/kb/kb1/doc/a1#block-3)');
+    expect(linkifyDocCitations('ver doc:t-1#fila-2 "Tabla"', hrefFor, labels)).toBe('ver [Tabla › fila 2](/es/chat/kb/kb1/doc/t-1#row-2)');
+    expect(citationTarget('#block-3')).toEqual({ kind: 'block', n: 3 });
+    expect(citationTarget('#row-2')).toEqual({ kind: 'row', n: 2 });
+    expect(citationTarget('#other')).toBeNull();
+  });
+
+  it('marks become links to the sources listed at the end, which carry their number', () => {
+    const reply = 'Tienes 15 días [1] y avisas con 20 [2].\n\nFuentes: [1] doc:a1#block-2 "Alfa" [2] doc:a1#block-3 "Alfa"';
+    expect(linkifyDocCitations(reply, hrefFor, labels)).toBe(
+      'Tienes 15 días [(1)](/es/chat/kb/kb1/doc/a1#block-2) y avisas con 20 [(2)](/es/chat/kb/kb1/doc/a1#block-3).\n\n' +
+        'Fuentes: [(1) Alfa › bloque 2](/es/chat/kb/kb1/doc/a1#block-2) [(2) Alfa › bloque 3](/es/chat/kb/kb1/doc/a1#block-3)',
+    );
+  });
+
+  it('marks without a matching list of sources stay as written', () => {
+    expect(linkifyDocCitations('Resumen [1][2][3][4].', hrefFor)).toBe('Resumen [1][2][3][4].');
+    const short = 'a [1] b [2].\n\nFuente: doc:a1 "Alfa"';
+    expect(linkifyDocCitations(short, hrefFor)).toBe('a [1] b [2].\n\nFuente: [Alfa](/es/chat/kb/kb1/doc/a1)');
   });
 });

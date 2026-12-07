@@ -73,6 +73,25 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
   for (const l of listeners) l();
 }
 
+/** The fragment of the current address (`#block-3`), following in-app navigation: where a citation points inside a document. */
+export function useHash(): string {
+  const subscribe = React.useCallback((cb: () => void) => {
+    listeners.add(cb);
+    window.addEventListener('popstate', cb);
+    window.addEventListener('hashchange', cb);
+    return () => {
+      listeners.delete(cb);
+      window.removeEventListener('popstate', cb);
+      window.removeEventListener('hashchange', cb);
+    };
+  }, []);
+  return React.useSyncExternalStore(
+    subscribe,
+    () => window.location.hash,
+    () => '',
+  );
+}
+
 export function useRoute(basePath: string): Route {
   const subscribe = React.useCallback((cb: () => void) => {
     listeners.add(cb);

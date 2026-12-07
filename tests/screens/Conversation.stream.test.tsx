@@ -83,7 +83,7 @@ describe('Conversation stream (T062)', () => {
     expect(within(agentTurns[0]!).getByRole('link', { name: 'document' })).toHaveAttribute('href', '/es/chat/kb/kb-pol/doc/pol-7');
     expect(within(agentTurns[0]!).getByText('15').tagName).toBe('STRONG');
     const post = calls.find((c) => c.init.method === 'POST');
-    expect(JSON.parse(String(post!.init.body))).toEqual({ query: 'vacation?' });
+    expect(JSON.parse(String(post!.init.body))).toEqual({ query: 'vacation?', locale: 'en' }); // QA 2026-12-07 (C3): the chat's language travels with the question
     expect(box).toHaveValue('');
   });
 

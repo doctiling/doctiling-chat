@@ -81,6 +81,7 @@ function Bubble({
       titleFor: (id) => titles.get(id),
       fallbackLabel: t('conversation.documentLink'),
       blockLabel: (n) => t('conversation.blockLink', { n }),
+      rowLabel: (n) => t('conversation.rowLink', { n }),
     });
   }, [isUser, split.text, hrefFor, t, sources]);
   const shown = React.useMemo(() => splitSources(split.text, sources), [split.text, sources]);
@@ -187,6 +188,7 @@ export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFoll
         ? linkifyDocCitations(splitFollowups(live.text).text, hrefFor, {
             fallbackLabel: t('conversation.documentLink'),
             blockLabel: (n) => t('conversation.blockLink', { n }),
+      rowLabel: (n) => t('conversation.rowLink', { n }),
           })
         : '',
     [live, hrefFor, t],
