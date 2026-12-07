@@ -28,6 +28,8 @@ type Props = {
   onPickFollowup?: (q: string) => void;
   /** What shows under an agent turn after its answer (web spec 086 extension: keep / undo its changes). */
   footerFor?: (turn: Turn) => React.ReactNode;
+  /** The title of a document of the base, for a source the answer cites without having read it in this turn. */
+  titleFor?: (docId: string) => string | undefined;
 };
 
 /** The documents a turn read, once each, in the order read. */
@@ -35,6 +37,24 @@ export function turnSources(activity: Activity[] | undefined): ActivitySource[] 
   const byId = new Map<string, ActivitySource>();
   for (const step of activity ?? []) for (const src of step.sources ?? []) if (!byId.has(src.id)) byId.set(src.id, src);
   return [...byId.values()];
+}
+
+/**
+ * QA 2026-12-07 (owner decision): an answer built on what an earlier turn read cites documents this turn never
+ * opened, and showed no "Sources" chips. The cited documents that the base knows join the sources, in citation order.
+ */
+export function withCitedSources(text: string, read: ActivitySource[], titleFor?: (id: string) => string | undefined): ActivitySource[] {
+  if (!titleFor) return read;
+  const known = new Set(read.map((s) => s.id));
+  const extra: ActivitySource[] = [];
+  for (const id of citedDocumentIds(text)) {
+    if (known.has(id)) continue;
+    const title = titleFor(id);
+    if (!title) continue;
+    known.add(id);
+    extra.push({ id, title });
+  }
+  return extra.length ? [...read, ...extra] : read;
 }
 
 /** doctiling-web spec 082 US5 (FR-014): what the answer cites, and the rest it only read. No citation → all are sources. */
@@ -63,17 +83,22 @@ function Bubble({
   onOpenDoc,
   onPickFollowup,
   footer,
+  titleFor,
 }: {
   turn: Turn;
   hrefFor: Props['hrefFor'];
   onOpenDoc: Props['onOpenDoc'];
   onPickFollowup?: (q: string) => void;
   footer?: React.ReactNode;
+  titleFor?: Props['titleFor'];
 }) {
   const { t } = useLanguage();
   const isUser = turn.role === 'user';
   const split = React.useMemo(() => (isUser ? { text: turn.content, followups: [] } : splitFollowups(turn.content)), [isUser, turn.content]);
-  const sources = React.useMemo(() => (isUser ? [] : turnSources(turn.activity)), [isUser, turn.activity]);
+  const sources = React.useMemo(
+    () => (isUser ? [] : withCitedSources(splitFollowups(turn.content).text, turnSources(turn.activity), titleFor)),
+    [isUser, turn.activity, turn.content, titleFor],
+  );
   const rendered = React.useMemo(() => {
     if (isUser) return split.text;
     const titles = new Map(sources.map((s) => [s.id, s.title]));
@@ -179,7 +204,7 @@ function useReadNewReplies(turns: Turn[]) {
   }, [lastAgent, speech]);
 }
 
-export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor }: Props) {
+export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor, titleFor }: Props) {
   const { t } = useLanguage();
   useReadNewReplies(turns);
   const liveRendered = React.useMemo(
@@ -203,6 +228,7 @@ export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFoll
           onOpenDoc={onOpenDoc}
           onPickFollowup={!live && i === turns.length - 1 ? onPickFollowup : undefined}
           footer={footerFor?.(turn)}
+          titleFor={titleFor}
         />
       ))}
       {live && (

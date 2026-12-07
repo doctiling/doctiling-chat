@@ -476,7 +476,7 @@
         "body": "Pregunta lo que sea; la conversación mantiene el contexto.",
         "points": {
           "a": "Menciona documentos con @ para centrar la respuesta.",
-          "b": "Pídele cambios al documento abierto; puedes mantenerlos o deshacerlos.",
+          "b": "Sugerencias de seguimiento al final de cada respuesta.",
           "c": "Escucha las respuestas en voz alta mientras haces otra cosa."
         }
       },
@@ -821,11 +821,30 @@
     "delete": "Eliminar «{name}»",
     "deleteConfirm": {
       "title": "¿Eliminar «{name}»?",
-      "body": "Deja de programarse. Su historial se conserva hasta que termine la retención. Para cambiar su horario o sus instrucciones, edítalo en el estudio.",
+      "body": "Deja de programarse. Su historial se conserva hasta que termine la retención.",
       "confirm": "Eliminar"
     },
     "deleted": "«{name}» se eliminó.",
-    "editInStudio": "Se edita en el estudio, en Automatizaciones.",
+    "editInStudio": "Lo que puede escribir cada trabajo se cambia en el estudio, en Automatizaciones.",
+    "edit": "Editar «{name}»",
+    "editor": {
+      "title": "Editar trabajo",
+      "description": "Nombre, instrucciones y horario. La zona horaria es {timezone}.",
+      "name": "Nombre",
+      "prompt": "Instrucciones",
+      "schedule": "Horario",
+      "kinds": { "daily": "Todos los días", "weekly": "Una vez por semana", "every_hours": "Cada cierto número de horas" },
+      "time": "Hora",
+      "weekday": "Día",
+      "hours": "Cada (horas)",
+      "custom": "Este trabajo tiene un horario avanzado; si eliges uno aquí lo reemplazas.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "«{name}» se actualizó.",
+      "loadFailed": "No se pudo abrir el trabajo.",
+      "invalid": "No se guardó: el horario o las instrucciones no cumplen la política de trabajos de la base."
+    },
+    "weekdays": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
     "title": "Trabajos programados",
     "description": "Lo que el agente de esta base hace solo, con su horario.",
     "empty": "Esta base no tiene trabajos programados. Pídele al agente uno, por ejemplo: «cada lunes a las 8 resume lo nuevo».",

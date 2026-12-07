@@ -174,6 +174,15 @@ export type ChatJob = {
 };
 export type ChatJobs = { canManage: boolean; jobs: ChatJob[] };
 
+/** What the chat may change of a job (web >= 0.113.0); the contract stays a studio decision. */
+export type JobSchedule =
+  | { kind: 'daily'; time: string }
+  | { kind: 'weekly'; weekday: number; time: string }
+  | { kind: 'every_hours'; hours: number }
+  | { kind: 'cron'; expr: string };
+export type ChatJobDetail = { id: string; name: string; prompt: string; schedule: JobSchedule; timezone: string };
+export type ChatJobPatch = { name?: string; prompt?: string; schedule?: Exclude<JobSchedule, { kind: 'cron' }> };
+
 export type TurnChangeResult = { state: 'kept' | 'undone'; restored: number; skipped: number };
 
 export type SessionView = {
@@ -352,6 +361,10 @@ export type ChatApi = {
   setJobStatus?: (kbId: string, jobId: string, status: 'active' | 'paused') => Promise<void>;
   /** Remove a scheduled job (web >= 0.112.0); owners and admins only. Its run history stays until the retention ends. */
   deleteJob?: (kbId: string, jobId: string) => Promise<void>;
+  /** A job's name, instructions and schedule, to edit them (web >= 0.113.0). */
+  job?: (kbId: string, jobId: string) => Promise<ChatJobDetail>;
+  /** Change a job's name, instructions or schedule; the server validates it as the studio does (422 'job_invalid'). */
+  updateJob?: (kbId: string, jobId: string, patch: ChatJobPatch) => Promise<void>;
   /** GET /api/me/timezone (studio route, same session). */
   timezone: () => Promise<TimezoneView>;
   /** PUT /api/me/timezone with `{ timezone }`; null = back to the instance zone. 400 `invalid_timezone`. */
@@ -466,6 +479,10 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     realtimeUrl: (kbId) => `${base}/api/realtime?kb=${encodeURIComponent(kbId)}`,
     me: () => apiJson<MeView>('/api/chat/me'),
     jobs: (kbId) => apiJson<ChatJobs>(`${kb(kbId)}/jobs`),
+    job: (kbId, jobId) => apiJson<ChatJobDetail>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}`),
+    updateJob: async (kbId, jobId, patch) => {
+      await apiJson<unknown>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    },
     deleteJob: async (kbId, jobId) => {
       await apiJson<{ ok: boolean }>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
     },
