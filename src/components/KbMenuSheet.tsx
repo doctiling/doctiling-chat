@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BookOpenText, ChevronRight, KeyRound, Loader2, MessageCircle, MessagesSquare, ScrollText, Trash2 } from 'lucide-react';
+import { BookOpenText, CalendarClock, ChevronRight, KeyRound, Loader2, MessageCircle, MessagesSquare, ScrollText, Trash2 } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
@@ -12,6 +12,7 @@ import { SYSTEM_PROMPT_MAX } from './NewKnowledgeBaseSheet';
 import { McpTokensSheet } from './McpTokensSheet';
 import { ChatSettingsSheet } from './ChatSettingsSheet';
 import { DeleteKnowledgeBaseSheet } from './DeleteKnowledgeBaseSheet';
+import { JobsSheet } from './Jobs';
 
 type Props = {
   kbId: string;
@@ -53,8 +54,8 @@ function MenuItem({ icon: Icon, label, hint, onSelect, testId, danger = false }:
 export function KbMenuSheet({ open, onOpenChange, kbId, role, links, kbName }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useLanguage();
   const { api, paths } = useChat();
-  const [editing, setEditing] = React.useState<null | 'prompt' | 'mcp' | 'chat' | 'delete'>(null);
-  const setPanel = (panel: 'prompt' | 'mcp' | 'chat' | 'delete') => (o: boolean) => setEditing(o ? panel : null);
+  const [editing, setEditing] = React.useState<null | 'prompt' | 'mcp' | 'chat' | 'delete' | 'jobs'>(null);
+  const setPanel = (panel: 'prompt' | 'mcp' | 'chat' | 'delete' | 'jobs') => (o: boolean) => setEditing(o ? panel : null);
   const manages = role === 'owner' || role === 'admin';
   // Owner 2026-12-03: published pages open inside the chat (another window strands the installed app).
   const openPublished = (kind: 'wiki' | 'chat') => navigate(paths.published(kbId, kind));
@@ -76,6 +77,10 @@ export function KbMenuSheet({ open, onOpenChange, kbId, role, links, kbName }: P
           )}
           {role === 'owner' && api.mcpTokens && (
             <MenuItem icon={KeyRound} label={t('kb.menu.mcp')} hint={t('kb.menu.mcpHint')} testId="menu-mcp" onSelect={then(() => setEditing('mcp'))} />
+          )}
+          {/* Web spec 045 FR-011 amendment 2026-12-06 d: everyone sees the entry; the list says who manages it. */}
+          {api.jobs && (
+            <MenuItem icon={CalendarClock} label={t('kb.menu.jobs')} hint={t('kb.menu.jobsHint')} testId="menu-jobs" onSelect={then(() => setEditing('jobs'))} />
           )}
           {manages && api.chatSettings && (
             <MenuItem
@@ -102,6 +107,7 @@ export function KbMenuSheet({ open, onOpenChange, kbId, role, links, kbName }: P
       <SystemPromptSheet kbId={kbId} open={editing === 'prompt'} onOpenChange={setPanel('prompt')} />
       <McpTokensSheet kbId={kbId} open={editing === 'mcp'} onOpenChange={setPanel('mcp')} />
       <ChatSettingsSheet kbId={kbId} open={editing === 'chat'} onOpenChange={setPanel('chat')} />
+      <JobsSheet kbId={kbId} open={editing === 'jobs'} onOpenChange={setPanel('jobs')} />
       {kbName && <DeleteKnowledgeBaseSheet kbId={kbId} kbName={kbName} open={editing === 'delete'} onOpenChange={setPanel('delete')} />}
     </>
   );

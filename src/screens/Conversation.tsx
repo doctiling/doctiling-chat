@@ -16,6 +16,7 @@ import { Sheet } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { TurnList, type LiveState } from '../components/TurnList';
 import { TurnChangeBar } from '../components/TurnChangeBar';
+import { JobCreatedCard, JobsSheet } from '../components/Jobs';
 import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import {
@@ -59,6 +60,21 @@ const uid = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}
 /** Web spec 094 FR-008: from this many messages of the person, suggest a fresh conversation. */
 export const LONG_CONVERSATION = 40;
 
+type ProposedJob = { id: string; title: string };
+
+/** The jobs each turn proposed (an applied schedule_job in the session's actions), by turn. */
+export function proposedJobs(actions: unknown[] | undefined): Map<string, ProposedJob[]> {
+  const byTurn = new Map<string, ProposedJob[]>();
+  for (const raw of actions ?? []) {
+    const a = raw as { toolName?: string; outcome?: string; targetKind?: string; targetId?: string; targetTitle?: string; turnId?: string };
+    if (a.toolName !== 'schedule_job' || a.outcome !== 'applied' || a.targetKind !== 'job' || !a.targetId || !a.turnId) continue;
+    const list = byTurn.get(a.turnId) ?? [];
+    if (!list.some((j) => j.id === a.targetId)) list.push({ id: a.targetId, title: a.targetTitle ?? '' });
+    byTurn.set(a.turnId, list);
+  }
+  return byTurn;
+}
+
 export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionDays = 0 }: Props) {
   const { t, language } = useLanguage();
   const { api, paths, publicMode, locale } = useChat();
@@ -69,6 +85,9 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const [access, setAccess] = React.useState<SessionAccess | null>(null);
   // Web spec 086 extension: what each agent turn changed, keyed by turn id (keep / undo).
   const [changes, setChanges] = React.useState<Map<string, TurnChange>>(() => new Map());
+  // Web spec 045 FR-011 amendment 2026-12-06 d: the jobs each agent turn proposed, shown under its answer.
+  const [jobsByTurn, setJobsByTurn] = React.useState<Map<string, ProposedJob[]>>(() => new Map());
+  const [jobsOpen, setJobsOpen] = React.useState(false);
   // The server persists `content` only; the tags of a question keep showing after the
   // reload that follows a run by remembering them per question text (last one wins).
   const referencesByQuery = React.useRef(new Map<string, TurnReference[]>());
@@ -146,6 +165,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
       setRunning(s.isRunning);
       setAccess(s.access ?? null);
       setChanges(new Map((s.changes ?? []).map((c) => [c.turnId, c])));
+      setJobsByTurn(proposedJobs(s.actions));
       if (s.expired) setExpired(true);
       setLoadError(false);
     } catch (e) {
@@ -394,6 +414,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         <ShareSheet open={sharing} onOpenChange={setSharing} url={typeof window === 'undefined' ? '' : window.location.pathname} name={resolvedName ?? t('kb.title')} />
       )}
       {!publicMode && <KbMenuSheet open={menuOpen} onOpenChange={setMenuOpen} kbId={kbId} role={access?.role} links={links} kbName={resolvedName} />}
+      {!publicMode && api.jobs && <JobsSheet kbId={kbId} open={jobsOpen} onOpenChange={setJobsOpen} />}
       <OfflineBanner onRetry={() => void load()} />
       {!publicMode && expired && (
         <p role="note" data-testid="conversation-expired" className="border-b border-border bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
@@ -442,14 +463,23 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             onPickFollowup={(q) => setPrefill({ text: q, nonce: Date.now() })}
             footerFor={(turn) => {
               const change = !publicMode && api.turnChanges ? changes.get(turn.id) : undefined;
-              return change ? (
-                <TurnChangeBar
-                  change={change}
-                  disabled={running}
-                  onDecide={(action) => decideChanges(change, action)}
-                  onOpenDocument={(id) => navigate(paths.document(kbId, id))}
-                />
-              ) : null;
+              const jobs = !publicMode && api.jobs ? jobsByTurn.get(turn.id) : undefined;
+              if (!change && !jobs?.length) return null;
+              return (
+                <>
+                  {change && (
+                    <TurnChangeBar
+                      change={change}
+                      disabled={running}
+                      onDecide={(action) => decideChanges(change, action)}
+                      onOpenDocument={(id) => navigate(paths.document(kbId, id))}
+                    />
+                  )}
+                  {jobs?.map((j) => (
+                    <JobCreatedCard key={j.id} kbId={kbId} jobId={j.id} name={j.title} onOpenList={() => setJobsOpen(true)} />
+                  ))}
+                </>
+              );
             }}
           >
             {pending && !running && (

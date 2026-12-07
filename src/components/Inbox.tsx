@@ -136,10 +136,10 @@ export function InboxButton({ className = '' }: { className?: string }) {
   };
 
   announce.current = (n: NotificationView) => {
-    const message = n.kind === AGENT_ALERT && typeof n.params.message === 'string' ? `: ${n.params.message}` : '';
+    const body = n.kind === AGENT_ALERT && typeof n.params.message === 'string' ? n.params.message : '';
     const link = primaryLink(n);
     toast.push({
-      message: `${titleOf(n)}${message}`,
+      ...(body ? { title: titleOf(n), message: body } : { message: titleOf(n) }),
       duration: 15000,
       ...(link &&
         !link.gone && {
@@ -222,9 +222,15 @@ export function InboxButton({ className = '' }: { className?: string }) {
                       )}
                       <p className="mt-0.5 text-xs text-muted-foreground">{new Date(n.createdAt).toLocaleString(language)}</p>
                       {primaryLink(n) && (
-                        <Button variant="outline" size="sm" className="mt-2 min-h-[44px]" onClick={() => openItem(n)}>
-                          {action}
-                        </Button>
+                        // A compact pill, not a full-width button (owner report 2026-12-06, phone).
+                        <button
+                          type="button"
+                          className="mt-2 inline-flex h-8 max-w-full items-center rounded-full bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/15"
+                          onClick={() => openItem(n)}
+                          data-testid="inbox-item-action"
+                        >
+                          <span className="truncate">{action}</span>
+                        </button>
                       )}
                     </div>
                     <IconButton label={t('inbox.dismiss')} onClick={() => dismiss(n.id)}>

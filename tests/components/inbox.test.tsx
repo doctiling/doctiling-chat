@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InboxButton } from '../../src/components/Inbox';
 import { resetRealtime } from '../../src/lib/realtime';
@@ -115,8 +115,13 @@ describe('InboxButton (web spec 095)', () => {
     routes([fresh, job]);
     renderApp(<InboxButton />);
     act(() => es.last().signal({ kind: 'notification', email: 'ana@tenant.test', unread: 1 }));
-    expect(await screen.findByText('Contracts expire this week: Acme and Beta expire on Friday.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Review contracts' }));
+    // Owner report 2026-12-06 (phone): title and message apart, the action a compact pill under them, a close in the corner.
+    const toast = await screen.findByTestId('toast');
+    expect(within(toast).getByText('Contracts expire this week')).toBeInTheDocument();
+    expect(within(toast).getByText('Acme and Beta expire on Friday.')).toBeInTheDocument();
+    expect(within(toast).getByTestId('toast-action')).toHaveTextContent('Review contracts');
+    expect(within(toast).getByTestId('toast-close')).toBeInTheDocument();
+    fireEvent.click(within(toast).getByTestId('toast-action'));
     expect(window.location.pathname).toBe('/es/chat/kb/kb1/doc/d9');
   });
 

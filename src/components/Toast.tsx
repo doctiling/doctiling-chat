@@ -1,7 +1,11 @@
 import * as React from 'react';
+import { X } from 'lucide-react';
+import { useLanguage } from '../i18n/use-language';
 
 export type ToastItem = {
   id: number;
+  /** A short heading above the message (an alert's title); the message then reads as its body. */
+  title?: string;
   message: string;
   kind?: 'info' | 'error';
   action?: { label: string; hint?: string; onClick: () => void };
@@ -48,6 +52,7 @@ export function useToast(): Ctx {
 
 function ToastViewport() {
   const { toasts, dismiss } = useToast();
+  const { t: tr } = useLanguage();
   if (toasts.length === 0) return null;
   return (
     <div
@@ -59,24 +64,46 @@ function ToastViewport() {
         <div
           key={t.id}
           role={t.kind === 'error' ? 'alert' : 'status'}
-          className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg ${
+          className={`pointer-events-auto w-full max-w-md rounded-xl border px-3 py-2 text-sm shadow-lg ${
             t.kind === 'error'
               ? 'border-destructive/40 bg-card text-destructive'
               : 'border-border bg-card text-card-foreground'
           }`}
+          data-testid="toast"
         >
-          <span className="flex-1">{t.message}</span>
+          {/* Owner report 2026-12-06 (phone): the action sat beside the text and took half the toast. The text gets the
+              full width; the action is a compact pill under it, and a small close sits in the corner. */}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1 py-0.5">
+              {t.title && <p className="line-clamp-1 font-semibold">{t.title}</p>}
+              <p className={t.title ? 'line-clamp-3 text-muted-foreground' : 'line-clamp-4'}>{t.message}</p>
+            </div>
+            {t.action && (
+              <button
+                type="button"
+                aria-label={tr('app.close')}
+                className="-mr-1 -mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+                onClick={() => dismiss(t.id)}
+                data-testid="toast-close"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+          </div>
           {t.action && (
-            <button
-              type="button"
-              className="min-h-[44px] rounded-md px-3 font-medium text-primary underline-offset-2 hover:underline"
-              onClick={() => {
-                t.action?.onClick();
-                dismiss(t.id);
-              }}
-            >
-              {t.action.label}
-            </button>
+            <div className="mt-1.5 flex justify-end">
+              <button
+                type="button"
+                className="inline-flex h-8 max-w-full items-center truncate rounded-full bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/15"
+                onClick={() => {
+                  t.action?.onClick();
+                  dismiss(t.id);
+                }}
+                data-testid="toast-action"
+              >
+                <span className="truncate">{t.action.label}</span>
+              </button>
+            </div>
           )}
         </div>
       ))}
