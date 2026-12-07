@@ -189,6 +189,7 @@
     "blockLink": "bloque {n}",
     "rowLink": "fila {n}",
     "interrupted": "Se cortó la conexión y esta respuesta quedó incompleta. Vuelve a enviar la pregunta.",
+    "noAnswer": "El agente no llegó a escribir una respuesta.",
     "openDocument": "Abierto: {title}",
     "openDocumentHint": "El agente sabe que este documento está abierto: «esta tabla», «otra fila» o «este párrafo» se refieren a él.",
     "changes": {
@@ -656,6 +657,10 @@
     "gone": "Esto ya no existe o ya no puedes abrirlo.",
     "generic": "Tienes una notificación nueva",
     "push": {
+      "on": "Este dispositivo recibe notificaciones",
+      "disable": "Desactivar",
+      "disabled": "Notificaciones desactivadas en este dispositivo.",
+      "disableFailed": "No se pudieron desactivar las notificaciones en este dispositivo. Intenta más tarde.",
       "enable": "Activar notificaciones en este dispositivo",
       "enabled": "Notificaciones activadas en este dispositivo.",
       "denied": "Las notificaciones están bloqueadas: permítelas en la configuración del sitio de tu navegador.",

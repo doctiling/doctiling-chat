@@ -189,6 +189,7 @@
     "blockLink": "block {n}",
     "rowLink": "row {n}",
     "interrupted": "The connection dropped and this answer is incomplete. Send the question again.",
+    "noAnswer": "The agent did not get to write an answer.",
     "openDocument": "Open: {title}",
     "openDocumentHint": "The agent knows this document is open: “this table”, “another row” or “this paragraph” refer to it.",
     "changes": {
@@ -656,6 +657,10 @@
     "gone": "This no longer exists or you can no longer open it.",
     "generic": "You have a new notification",
     "push": {
+      "on": "This device gets notifications",
+      "disable": "Turn off",
+      "disabled": "Notifications turned off on this device.",
+      "disableFailed": "Notifications could not be turned off on this device. Try again later.",
       "enable": "Turn on notifications on this device",
       "enabled": "Notifications are on for this device.",
       "denied": "Notifications are blocked: allow them in your browser’s site settings.",

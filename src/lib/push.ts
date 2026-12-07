@@ -48,3 +48,31 @@ export async function enablePush(api: Pick<ChatApi, 'pushKey' | 'subscribePush'>
     return 'unavailable';
   }
 }
+
+/** Whether this device is subscribed already: the inbox then offers the way back. */
+export async function pushIsOn(basePath: string): Promise<boolean> {
+  if (!pushSupported()) return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(scopeOf(basePath));
+    return !!(await reg?.pushManager.getSubscription());
+  } catch {
+    return false;
+  }
+}
+
+/** Turns push off for this device: the browser forgets the subscription and so does the server. */
+export async function disablePush(api: Pick<ChatApi, 'unsubscribePush'>, basePath: string): Promise<boolean> {
+  if (!pushSupported()) return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(scopeOf(basePath));
+    const sub = await reg?.pushManager.getSubscription();
+    if (!sub) return false;
+    const { endpoint } = sub;
+    await sub.unsubscribe();
+    // The device is off either way; the server row is cleaned when its next send fails.
+    await api.unsubscribePush?.(endpoint).catch(() => false);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -13,7 +13,12 @@ import { RenderEditorProvider, type ChatEditorProps } from '../../src/lib/render
 import { stubEventSource } from '../helpers/event-source';
 import { json, mockFetch, on, renderApp } from '../helpers/render';
 
-vi.mock('../../src/lib/push', () => ({ shouldOfferPush: vi.fn(async () => false), enablePush: vi.fn() }));
+vi.mock('../../src/lib/push', () => ({
+  shouldOfferPush: vi.fn(async () => false),
+  enablePush: vi.fn(),
+  pushIsOn: vi.fn(async () => false),
+  disablePush: vi.fn(),
+}));
 
 beforeEach(() => {
   stubEventSource();

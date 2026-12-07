@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Bell, BellRing, CheckCheck, Trash2, X } from 'lucide-react';
+import { Bell, BellOff, BellRing, CheckCheck, Trash2, X } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { IconButton } from './IconButton';
 import { Sheet } from './Sheet';
@@ -8,7 +8,7 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import type { NotificationLinkView, NotificationView } from '../lib/api';
 import { useChat } from '../lib/chat-context';
-import { enablePush, shouldOfferPush } from '../lib/push';
+import { disablePush, enablePush, pushIsOn, shouldOfferPush } from '../lib/push';
 import { usePersonalRealtime } from '../lib/realtime';
 import { navigate } from '../lib/router';
 
@@ -33,6 +33,8 @@ export function InboxButton({ className = '' }: { className?: string }) {
   const [badge, setBadge] = React.useState(0);
   const [failed, setFailed] = React.useState(false);
   const [offerPush, setOfferPush] = React.useState(false);
+  // A device that was turned on can be turned off from the same place (QA 2026-12-07).
+  const [pushOn, setPushOn] = React.useState(false);
   const [enabling, setEnabling] = React.useState(false);
   const [confirmClear, setConfirmClear] = React.useState(false);
   const busy = React.useRef(false);
@@ -67,6 +69,7 @@ export function InboxButton({ className = '' }: { className?: string }) {
     if (!open) return setConfirmClear(false);
     void load();
     void shouldOfferPush(basePath).then(setOfferPush);
+    void pushIsOn(basePath).then(setPushOn);
   }, [open, load, basePath]);
 
   if (!api.notifications) return null;
@@ -127,8 +130,28 @@ export function InboxButton({ className = '' }: { className?: string }) {
     setEnabling(true);
     try {
       const result = await enablePush(api, basePath);
-      if (result === 'enabled') setOfferPush(false);
+      if (result === 'enabled') {
+        setOfferPush(false);
+        setPushOn(true);
+      }
       toast.push({ message: t(`inbox.push.${result}`), kind: result === 'enabled' ? 'info' : 'error' });
+    } finally {
+      busy.current = false;
+      setEnabling(false);
+    }
+  };
+
+  const turnOffPush = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setEnabling(true);
+    try {
+      const off = await disablePush(api, basePath);
+      if (off) {
+        setPushOn(false);
+        setOfferPush(true);
+      }
+      toast.push({ message: t(off ? 'inbox.push.disabled' : 'inbox.push.disableFailed'), kind: off ? 'info' : 'error' });
     } finally {
       busy.current = false;
       setEnabling(false);
@@ -172,6 +195,18 @@ export function InboxButton({ className = '' }: { className?: string }) {
               <BellRing className="mr-2 h-4 w-4" strokeWidth={1.75} />
               {t('inbox.push.enable')}
             </Button>
+          )}
+          {pushOn && !offerPush && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-1" data-testid="inbox-push-on">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <BellRing className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                {t('inbox.push.on')}
+              </span>
+              <Button variant="ghost" className="min-h-[44px]" disabled={enabling} onClick={() => void turnOffPush()}>
+                <BellOff className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                {t('inbox.push.disable')}
+              </Button>
+            </div>
           )}
           {confirmClear ? (
             <div role="alert" className="grid gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3" data-testid="inbox-clear-confirm">
