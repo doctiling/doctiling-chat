@@ -2,6 +2,13 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.27.0 — trabajos programados en el chat (doctiling-web ≥ 0.110.0)
+
+- **Trabajos programados en el chat**: el menú de la base muestra sus trabajos con su estado, horario y próxima
+  ejecución; el dueño o un administrador los activa o pausa ahí mismo. Cuando el agente propone un trabajo, aparece
+  bajo su respuesta con su estado y el botón «Activar».
+- Incluye 0.26.1 (alertas compactas en el teléfono).
+
 ## 0.26.1 — alertas más compactas en el teléfono
 
 - **La acción de una alerta ya no ocupa media notificación**: arriba se ven el título y el mensaje a todo lo ancho,
