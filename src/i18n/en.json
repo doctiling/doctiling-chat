@@ -476,7 +476,7 @@
         "body": "Ask anything; the conversation keeps the context.",
         "points": {
           "a": "Mention documents with @ to focus the answer.",
-          "b": "Ask for changes to the open document; you can keep them or undo them.",
+          "b": "Follow-up suggestions at the end of each answer.",
           "c": "Listen to answers aloud while you do something else."
         }
       },
@@ -821,11 +821,30 @@
     "delete": "Delete \"{name}\"",
     "deleteConfirm": {
       "title": "Delete \"{name}\"?",
-      "body": "It stops being scheduled. Its history is kept until the retention ends. To change its schedule or instructions, edit it in the studio.",
+      "body": "It stops being scheduled. Its history is kept until the retention ends.",
       "confirm": "Delete"
     },
     "deleted": "\"{name}\" was deleted.",
-    "editInStudio": "Edited in the studio, under Automations.",
+    "editInStudio": "What each job may write is changed in the studio, under Automations.",
+    "edit": "Edit \"{name}\"",
+    "editor": {
+      "title": "Edit job",
+      "description": "Name, instructions and schedule. The time zone is {timezone}.",
+      "name": "Name",
+      "prompt": "Instructions",
+      "schedule": "Schedule",
+      "kinds": { "daily": "Every day", "weekly": "Once a week", "every_hours": "Every few hours" },
+      "time": "Time",
+      "weekday": "Day",
+      "hours": "Every (hours)",
+      "custom": "This job has an advanced schedule; choosing one here replaces it.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "\"{name}\" was updated.",
+      "loadFailed": "The job could not be opened.",
+      "invalid": "Not saved: the schedule or the instructions do not meet the base's job policy."
+    },
+    "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     "title": "Scheduled jobs",
     "description": "What this base's agent does on its own, on a schedule.",
     "empty": "This base has no scheduled jobs. Ask the agent for one, for example: \"every Monday at 8 summarize what is new\".",

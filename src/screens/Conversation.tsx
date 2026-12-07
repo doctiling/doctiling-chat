@@ -387,6 +387,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   );
 
   const hrefFor = React.useCallback((id: string) => paths.document(kbId, id), [paths, kbId]);
+  const titleFor = React.useCallback((id: string) => documents?.find((d) => d.id === id)?.title, [documents]);
   const openDoc = React.useCallback((href: string) => navigate(href), []);
   const readOnly = access?.canWrite === false;
   const openTitle = docId && !publicMode ? documents?.find((d) => d.id === docId)?.title : undefined;
@@ -486,6 +487,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             turns={turns}
             live={live}
             hrefFor={hrefFor}
+            titleFor={titleFor}
             onOpenDoc={openDoc}
             onPickFollowup={(q) => setPrefill({ text: q, nonce: Date.now() })}
             footerFor={(turn) => {

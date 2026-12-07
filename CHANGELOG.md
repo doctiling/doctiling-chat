@@ -2,6 +2,14 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.29.0 — editar trabajos, fuentes siempre, sugerencias en todo modo (doctiling-web ≥ 0.113.0)
+
+- **Editar un trabajo programado desde el chat**: nombre, instrucciones y horario (todos los días, una vez por semana
+  o cada N horas). Lo que el trabajo puede escribir sigue decidiéndose en el estudio.
+- **Las fuentes aparecen aunque el agente no las haya vuelto a leer**: una respuesta que cita documentos leídos en un
+  turno anterior muestra igual sus chips de «Fuentes».
+- **Sugerencias de seguimiento en cada respuesta**, en cualquier modo (el servidor las pide desde web 0.113.0).
+
 ## 0.28.0 — brechas del QA del 2026-12-07 (doctiling-web ≥ 0.112.0)
 
 - **Las citas llevan al lugar citado**: el enlace de un bloque o de una fila abre el documento en ese bloque o fila

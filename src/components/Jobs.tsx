@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { CalendarClock, Loader2, Trash2 } from 'lucide-react';
+import { CalendarClock, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@doctiling/ui/atoms/button';
 import { IconButton } from './IconButton';
+import { JobEditorSheet } from './JobEditor';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 import { hasKey } from '../i18n';
@@ -80,7 +81,7 @@ export function useKbJobs(kbId: string, enabled = true) {
     }
   };
 
-  return { data, failed, busy, reload, setStatus, remove, canDelete: !!api.deleteJob, available: !!api.jobs };
+  return { data, failed, busy, reload, setStatus, remove, canDelete: !!api.deleteJob, canEdit: !!api.job && !!api.updateJob, available: !!api.jobs };
 }
 
 /** The schedule in words when it can be said ("cada lunes a las 8:00"); the cron expression otherwise. */
@@ -129,8 +130,9 @@ function JobAction({ job, busy, onSet }: { job: ChatJob; busy: boolean; onSet: (
 
 export function JobsSheet({ kbId, open, onOpenChange }: { kbId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t, language } = useLanguage();
-  const { data, failed, busy, setStatus, remove, canDelete } = useKbJobs(kbId, open);
+  const { data, failed, busy, setStatus, remove, canDelete, canEdit, reload } = useKbJobs(kbId, open);
   const [confirming, setConfirming] = React.useState<ChatJob | null>(null);
+  const [editing, setEditing] = React.useState<string | null>(null);
   return (
     <>
     <Sheet open={open} onOpenChange={onOpenChange} heading={t('jobs.title')} description={t('jobs.description')}>
@@ -174,6 +176,11 @@ export function JobsSheet({ kbId, open, onOpenChange }: { kbId: string; open: bo
                       </p>
                     </div>
                     <JobAction job={job} busy={busy === job.id} onSet={(s) => void setStatus(job, s)} />
+                    {canEdit && job.status !== 'suspended' && (
+                      <IconButton label={t('jobs.edit', { name: job.name })} disabled={busy === job.id} onClick={() => setEditing(job.id)} data-testid="job-edit">
+                        <Pencil strokeWidth={1.75} />
+                      </IconButton>
+                    )}
                     {canDelete && (
                       <IconButton label={t('jobs.delete', { name: job.name })} disabled={busy === job.id} onClick={() => setConfirming(job)} data-testid="job-delete">
                         <Trash2 strokeWidth={1.75} />
@@ -188,6 +195,7 @@ export function JobsSheet({ kbId, open, onOpenChange }: { kbId: string; open: bo
         {data && data.canManage && data.jobs.length > 0 && <p className="pt-2 text-xs text-muted-foreground">{t('jobs.editInStudio')}</p>}
       </div>
     </Sheet>
+    <JobEditorSheet kbId={kbId} jobId={editing} onOpenChange={(o) => !o && setEditing(null)} onSaved={() => void reload()} />
     <Sheet
       open={!!confirming}
       onOpenChange={(o) => !o && setConfirming(null)}

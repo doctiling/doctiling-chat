@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { TurnList, splitSources } from '../../src/components/TurnList';
+import { TurnList, splitSources, withCitedSources } from '../../src/components/TurnList';
 import { renderApp } from '../helpers/render';
 
 // doctiling-web spec 082 US5: the tenant chat shows citations and sources as the studio does.
@@ -48,5 +48,30 @@ describe('TurnList — sources (spec 082 US5)', () => {
   it('without citations every document read is a source', () => {
     const first = others[0]!;
     expect(splitSources('Sin citas.', [CARATULA, first])).toEqual({ cited: [CARATULA, first], consulted: [] });
+  });
+});
+
+// QA 2026-12-07 (owner decision): an answer that cites what an earlier turn read still shows its sources.
+describe('TurnList — sources cited without a read in this turn', () => {
+  it('a cited document the base knows becomes a source chip', () => {
+    renderApp(
+      <TurnList
+        turns={[{ id: 'a2', role: 'agent', content: 'Puedes acumular 5 días [1].\n\nFuente: doc:kb1-p1#block-4 "Política"' }]}
+        live={null}
+        hrefFor={(id) => `#${id}`}
+        onOpenDoc={noop}
+        titleFor={(id) => (id === 'kb1-p1' ? 'Política de vacaciones' : undefined)}
+      />,
+    );
+    const row = screen.getByTestId('turn-sources');
+    expect(within(row).getByRole('button', { name: 'Política de vacaciones' })).toBeInTheDocument();
+  });
+
+  it('a citation of a document the base does not know adds nothing', () => {
+    expect(withCitedSources('ver doc:zz-9 "X"', [], () => undefined)).toEqual([]);
+    expect(withCitedSources('ver doc:zz-9 "X"', [{ id: 'a-1', title: 'A' }], (id) => (id === 'zz-9' ? 'Zeta' : undefined))).toEqual([
+      { id: 'a-1', title: 'A' },
+      { id: 'zz-9', title: 'Zeta' },
+    ]);
   });
 });
