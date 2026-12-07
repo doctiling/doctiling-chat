@@ -63,7 +63,9 @@
       "chatSettings": "Chat settings",
       "chatSettingsHint": "Chat instructions, tools and rules",
       "delete": "Delete the base",
-      "deleteHint": "Moves it to the trash with its documents"
+      "deleteHint": "Moves it to the trash with its documents",
+      "jobs": "Scheduled jobs",
+      "jobsHint": "See, activate or pause what the agent does on its own"
     },
     "delete": {
       "title": "Delete “{name}”?",
@@ -811,5 +813,36 @@
     "emptyRead": "The table has no rows yet.",
     "rowLabel": "Row {row}",
     "newRow": "New row"
+  },
+  "jobs": {
+    "title": "Scheduled jobs",
+    "description": "What this base's agent does on its own, on a schedule.",
+    "empty": "This base has no scheduled jobs. Ask the agent for one, for example: \"every Monday at 8 summarize what is new\".",
+    "notManager": "Only the owner or an admin of the base sees and manages its scheduled jobs.",
+    "notManagerShort": "The owner or an admin of the base activates it.",
+    "loadFailed": "The scheduled jobs could not be loaded.",
+    "activate": "Activate",
+    "pause": "Pause",
+    "activated": "\"{name}\" is active and will run on schedule.",
+    "paused": "\"{name}\" is paused.",
+    "next": "next {when}",
+    "createdPaused": "Created paused with a dry run. Activate it to run on schedule.",
+    "runsOnSchedule": "Active: it runs on schedule.",
+    "seeAll": "See jobs",
+    "fixInStudio": "Check it in the studio",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "pending": "To activate",
+      "suspended": "Suspended"
+    },
+    "errors": {
+      "job_invalid": "It cannot be activated: check the job in the studio (schedule, permissions or owner).",
+      "not_found": "That job no longer exists.",
+      "forbidden": "Only the owner or an admin of the base can do that.",
+      "jobs_disabled": "Scheduled jobs are not available here.",
+      "network": "Offline. Try again when the network is back.",
+      "unknown": "The job could not be changed. Try again."
+    }
   }
 }

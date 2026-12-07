@@ -63,7 +63,9 @@
       "chatSettings": "Configuración del chat",
       "chatSettingsHint": "Instrucciones del chat, herramientas y reglas",
       "delete": "Eliminar la base",
-      "deleteHint": "Va a la papelera con sus documentos"
+      "deleteHint": "Va a la papelera con sus documentos",
+      "jobs": "Trabajos programados",
+      "jobsHint": "Ver, activar o pausar lo que el agente hace solo"
     },
     "delete": {
       "title": "¿Eliminar «{name}»?",
@@ -811,5 +813,36 @@
     "emptyRead": "La tabla no tiene filas todavía.",
     "rowLabel": "Fila {row}",
     "newRow": "Nueva fila"
+  },
+  "jobs": {
+    "title": "Trabajos programados",
+    "description": "Lo que el agente de esta base hace solo, con su horario.",
+    "empty": "Esta base no tiene trabajos programados. Pídele al agente uno, por ejemplo: «cada lunes a las 8 resume lo nuevo».",
+    "notManager": "Solo el dueño o un administrador de la base ve y gestiona sus trabajos programados.",
+    "notManagerShort": "Lo activa el dueño o un administrador de la base.",
+    "loadFailed": "No se pudieron cargar los trabajos programados.",
+    "activate": "Activar",
+    "pause": "Pausar",
+    "activated": "«{name}» está activo y correrá en su horario.",
+    "paused": "«{name}» quedó en pausa.",
+    "next": "próxima {when}",
+    "createdPaused": "Quedó en pausa con un ensayo. Actívalo para que corra en su horario.",
+    "runsOnSchedule": "Activo: corre en su horario.",
+    "seeAll": "Ver trabajos",
+    "fixInStudio": "Revísalo en el estudio",
+    "status": {
+      "active": "Activo",
+      "paused": "En pausa",
+      "pending": "Por activar",
+      "suspended": "Suspendido"
+    },
+    "errors": {
+      "job_invalid": "No se puede activar: revisa el trabajo en el estudio (horario, permisos o dueño).",
+      "not_found": "Ese trabajo ya no existe.",
+      "forbidden": "Solo el dueño o un administrador de la base puede hacerlo.",
+      "jobs_disabled": "Los trabajos programados no están disponibles aquí.",
+      "network": "Sin conexión. Inténtalo cuando vuelva la red.",
+      "unknown": "No se pudo cambiar el trabajo. Inténtalo de nuevo."
+    }
   }
 }

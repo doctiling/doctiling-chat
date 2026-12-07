@@ -159,6 +159,21 @@ export type TurnChange = {
   documents: { id: string; title: string }[];
 };
 
+/** One scheduled job of a base (web spec 045 FR-011 amendment 2026-12-06 d), as the studio's automations panel shows it. */
+export type ChatJob = {
+  id: string;
+  name: string;
+  status: 'active' | 'paused' | 'suspended';
+  cron: string;
+  timezone: string;
+  nextRunAt: string | null;
+  ownerEmail: string | null;
+  /** Proposed from a chat and waiting for an owner or admin to activate it. */
+  pendingActivation: boolean;
+  suspendedReason: string | null;
+};
+export type ChatJobs = { canManage: boolean; jobs: ChatJob[] };
+
 export type TurnChangeResult = { state: 'kept' | 'undone'; restored: number; skipped: number };
 
 export type SessionView = {
@@ -322,6 +337,10 @@ export type ChatApi = {
   me: () => Promise<MeView>;
   /** Stores the chosen language on the account (web >= 0.109.0), so every device shows it. */
   saveLocale?: (locale: 'es' | 'en') => Promise<void>;
+  /** The base's scheduled jobs (web >= 0.110.0); owners and admins manage them, anyone else gets an empty list. */
+  jobs?: (kbId: string) => Promise<ChatJobs>;
+  /** Activates or pauses a job (owner or admin; the studio's validation). */
+  setJobStatus?: (kbId: string, jobId: string, status: 'active' | 'paused') => Promise<void>;
   /** GET /api/me/timezone (studio route, same session). */
   timezone: () => Promise<TimezoneView>;
   /** PUT /api/me/timezone with `{ timezone }`; null = back to the instance zone. 400 `invalid_timezone`. */
@@ -435,6 +454,10 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     fetch: apiFetch,
     realtimeUrl: (kbId) => `${base}/api/realtime?kb=${encodeURIComponent(kbId)}`,
     me: () => apiJson<MeView>('/api/chat/me'),
+    jobs: (kbId) => apiJson<ChatJobs>(`${kb(kbId)}/jobs`),
+    setJobStatus: async (kbId, jobId, status) => {
+      await apiJson<{ status: string }>(`${kb(kbId)}/jobs/${encodeURIComponent(jobId)}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
+    },
     saveLocale: async (locale) => {
       await apiJson<{ locale: string }>('/api/chat/me/locale', { method: 'PUT', body: JSON.stringify({ locale }) });
     },
