@@ -19,8 +19,6 @@
   max-width: 48rem;
   margin: 0 auto;
   background: hsl(var(--background));
-  /* The installed app owns the whole screen: respect the notch. */
-  padding-top: env(safe-area-inset-top);
   overscroll-behavior-y: none;
 }
 
@@ -35,8 +33,16 @@
   display: flex;
   flex-direction: column;
   background: hsl(var(--background));
-  padding-top: env(safe-area-inset-top);
   overscroll-behavior-y: none;
+}
+
+/* #61: only the installed app owns the whole screen, so only it pads past the notch. A page in a
+   frame (the mobile app's web view, under its own bar) would get the status bar as an inset too. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .app-shell,
+  .fullscreen-panel {
+    padding-top: env(safe-area-inset-top);
+  }
 }
 
 /* Desktop shell (≥ md, rendered by ChatApp when matchMedia says so): two columns
@@ -80,7 +86,12 @@
 }
 
 .safe-bottom {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  padding-bottom: 0.5rem;
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .safe-bottom {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  }
 }
 
 .prose-chat p {
