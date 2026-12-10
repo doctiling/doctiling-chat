@@ -2,6 +2,13 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.29.2 — el chat dentro de la app móvil
+
+- **El texto de ayuda de la caja de preguntas no se corta en el teléfono**: queda en una línea con puntos
+  suspensivos; lo que escribes sigue haciendo crecer la caja (#59).
+- **Sin margen de más arriba y abajo dentro de la app móvil**: el espacio de la muesca y de la barra del sistema
+  solo se reserva cuando el chat está instalado como app (#61).
+
 ## 0.29.1 — segunda pasada del QA del 2026-12-07
 
 - **Las notificaciones de un dispositivo se pueden desactivar**: después de activarlas, el panel de notificaciones
