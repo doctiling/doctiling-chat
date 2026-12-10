@@ -243,7 +243,7 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
           aria-activedescendant={pickerOpen && candidates[active] ? optionId(active) : undefined}
           aria-label={placeholder ?? t('conversation.placeholder')}
           placeholder={placeholder ?? t('conversation.placeholder')}
-          className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent py-2.5 text-base leading-6 text-card-foreground placeholder:text-muted-foreground focus:outline-none"
+          className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent py-2.5 text-base leading-6 text-card-foreground placeholder:truncate placeholder:text-muted-foreground focus:outline-none"
         />
         {running ? (
           <IconButton key="stop" label={t('conversation.stop')} variant="destructive" tooltipSide="top" onClick={stop}>
