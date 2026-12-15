@@ -1,6 +1,18 @@
 {
   "markdown": {
-    "webCitation": "Abre el pasaje citado: «{quote}…»"
+    "references": {
+      "more": "+{count}",
+      "list": "Fuentes de esta frase",
+      "hint": {
+        "doc": "Abrir el documento «{detail}»",
+        "web": "Abre el pasaje citado: «{detail}…»",
+        "phone": "Llamar al {detail}",
+        "email": "Escribir a {detail}",
+        "place": "Ver en el mapa: {detail}",
+        "video": "Ver el video · {detail}",
+        "link": "Abrir {detail}"
+      }
+    }
   },
   "app": {
     "name": "Doctiling Chat",

@@ -2,6 +2,16 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.30.0 — referencias como chips
+
+Necesita un `@doctiling/ui` con `molecules/reference-chip` (doctiling-web 0.126.0).
+
+- **Cada referencia de una respuesta es un chip con su ícono** (web spec 103 FR-011): documento de la base, página
+  web, teléfono, correo, lugar, video o enlace. Los enlaces `tel:` y `geo:` ya no se pierden.
+- **Varias fuentes citadas juntas son un solo chip** («dolarhoy.co +1») que abre la lista al pasar el cursor o
+  tocarlo; un teléfono, correo, lugar o video va siempre suelto.
+- Las respuestas viejas también se ven así, y los `[web:1]` que quedaron guardados ya no aparecen.
+
 ## 0.29.3 — citas de la web como chip
 
 - **Las citas de la web se ven como un chip con el sitio** (web spec 103, doctiling-web#656): un enlace a un pasaje
