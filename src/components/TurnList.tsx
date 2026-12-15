@@ -135,7 +135,7 @@ function Bubble({
       ) : (
         <div className="w-full max-w-full rounded-2xl rounded-bl-md bg-card px-4 py-3 text-card-foreground">
           {split.text.trim() ? (
-            <Markdown markdown={rendered} onInternalLink={onOpenDoc} />
+            <Markdown markdown={rendered} onInternalLink={onOpenDoc} references />
           ) : (
             // A turn stopped before its first word used to leave an empty bubble (QA 2026-12-07).
             <p className="text-xs italic text-muted-foreground" data-testid="turn-no-answer">
@@ -251,7 +251,7 @@ export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFoll
           </div>
           {live.text && (
             <div className="w-full rounded-2xl rounded-bl-md bg-card px-4 py-3 text-card-foreground">
-              <Markdown markdown={liveRendered} onInternalLink={onOpenDoc} />
+              <Markdown markdown={liveRendered} onInternalLink={onOpenDoc} references />
             </div>
           )}
         </article>
