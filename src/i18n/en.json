@@ -1,4 +1,7 @@
 {
+  "markdown": {
+    "webCitation": "Opens the cited passage: “{quote}…”"
+  },
   "app": {
     "name": "Doctiling Chat",
     "shortName": "Chat",
