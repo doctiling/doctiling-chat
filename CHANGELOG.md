@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.29.3 — citas de la web como chip
+
+- **Las citas de la web se ven como un chip con el sitio** (web spec 103, doctiling-web#656): un enlace a un pasaje
+  se muestra como una pastilla con el sitio (`dolar-colombia.com`) que abre la página en el pasaje citado; al pasar
+  el cursor muestra las primeras palabras del pasaje.
+
 ## 0.29.2 — el chat dentro de la app móvil
 
 - **El texto de ayuda de la caja de preguntas no se corta en el teléfono**: queda en una línea con puntos

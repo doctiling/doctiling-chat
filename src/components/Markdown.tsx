@@ -1,6 +1,10 @@
 import * as React from 'react';
 import { parseMarkdown, type Block, type Inline } from '../lib/markdown';
 import { useRenderCode, type RenderCode } from '../lib/render-code';
+import { Globe } from 'lucide-react';
+import { SimpleTooltip } from '@doctiling/ui/molecules/tooltip';
+import { useOptionalLanguage } from '../i18n/use-language';
+import { passageQuote } from '../lib/passage-link';
 
 type Props = {
   markdown: string;
@@ -8,6 +12,27 @@ type Props = {
   onInternalLink?: (href: string) => void;
   className?: string;
 };
+
+/** A web citation (web spec 103): a chip with the site; the hint quotes the passage it opens. */
+function WebCitationChip({ href, quote, children }: { href: string; quote: string; children: React.ReactNode }) {
+  const lang = useOptionalLanguage();
+  const hint = lang ? lang.t('markdown.webCitation', { quote }) : quote;
+  return (
+    <SimpleTooltip label={hint}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer noopener"
+        data-web-citation=""
+        aria-label={hint}
+        className="mx-0.5 inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-px align-baseline text-xs font-medium text-muted-foreground no-underline hover:border-primary/40 hover:text-foreground"
+      >
+        <Globe className="h-3 w-3 shrink-0" strokeWidth={1.5} aria-hidden />
+        {children}
+      </a>
+    </SimpleTooltip>
+  );
+}
 
 function renderInline(nodes: Inline[], onInternalLink?: (href: string) => void): React.ReactNode[] {
   return nodes.map((n, idx) => {
@@ -38,6 +63,14 @@ function renderInline(nodes: Inline[], onInternalLink?: (href: string) => void):
             >
               {renderInline(n.children, onInternalLink)}
             </a>
+          );
+        }
+        const quote = passageQuote(n.href);
+        if (quote) {
+          return (
+            <WebCitationChip key={idx} href={n.href} quote={quote}>
+              {renderInline(n.children, onInternalLink)}
+            </WebCitationChip>
           );
         }
         const safe = /^(https?:|mailto:|\/)/i.test(n.href);

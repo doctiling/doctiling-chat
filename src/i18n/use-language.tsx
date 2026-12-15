@@ -45,3 +45,8 @@ export function useLanguage(): Ctx {
   if (!ctx) throw new Error('useLanguage outside <LanguageProvider>');
   return ctx;
 }
+
+/** For components that may render outside the provider (Markdown in tests, hosts): null there. */
+export function useOptionalLanguage(): Ctx | null {
+  return React.useContext(LanguageContext);
+}
