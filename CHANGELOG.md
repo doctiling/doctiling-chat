@@ -2,6 +2,12 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.31.0 — aviso de lectura dudosa al convertir
+
+- **Antes de crear un documento, el chat avisa si su lectura puede tener errores** (doctiling-web 0.128.3): dice qué
+  páginas comparar con el original y deja elegir entre crear el documento o no crearlo. Con una versión anterior del
+  servidor se comporta como antes.
+
 ## 0.30.0 — referencias como chips
 
 Necesita un `@doctiling/ui` con `molecules/reference-chip` (doctiling-web 0.126.0).

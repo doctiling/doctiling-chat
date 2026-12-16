@@ -391,6 +391,12 @@
       "failedFile": "{name}: {reason}",
       "noneCreated": "No se creó ningún documento."
     },
+    "doubtful": {
+      "heading": "Revisa la lectura de «{name}»",
+      "body": "Páginas {pages}: puede haber errores o partes sin leer. Compara sus cifras con el original antes de usarlas.",
+      "create": "Crear documento",
+      "skip": "No crearlo"
+    },
     "sheets": {
       "heading": "Elige las hojas a convertir",
       "description": "{name} tiene {count} hojas. Cada hoja elegida se convierte en un documento tabla.",

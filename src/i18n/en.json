@@ -391,6 +391,12 @@
       "failedFile": "{name}: {reason}",
       "noneCreated": "No document was created."
     },
+    "doubtful": {
+      "heading": "Check the reading of “{name}”",
+      "body": "Pages {pages}: there may be errors or parts that were not read. Compare the figures with the original before using them.",
+      "create": "Create document",
+      "skip": "Do not create it"
+    },
     "sheets": {
       "heading": "Choose the sheets to convert",
       "description": "{name} has {count} sheets. Each chosen sheet becomes a table document.",

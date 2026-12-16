@@ -5,6 +5,7 @@ import { useLanguage } from '../../i18n/use-language';
 import type { ConvertedSheet, DocumentListItem } from '../../lib/api';
 import { useChat } from '../../lib/chat-context';
 import { CONVERT_ACCEPT, MAX_FILES_PER_BATCH, errorCode, errorKey, MAX_UPLOAD_MB, precheckFile } from '../../lib/new-document';
+import { DoubtfulReading } from './DoubtfulReading';
 import { SheetPicker } from './SheetPicker';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
   onDone: (created: DocumentListItem[], problems: string[]) => void;
 };
 
+type Doubt = { name: string; pages: number[]; resolve: (create: boolean) => void };
 type Picking = { name: string; sheets: ConvertedSheet[]; resolve: (chosen: ConvertedSheet[]) => void };
 
 // spec 054 FR-003: one or several files go through the server's converters one by one; text becomes a text
@@ -24,6 +26,7 @@ export function ConvertFlow({ kbId, onDone }: Props) {
   const input = React.useRef<HTMLInputElement>(null);
   const [progress, setProgress] = React.useState<string | null>(null);
   const [picking, setPicking] = React.useState<Picking | null>(null);
+  const [doubt, setDoubt] = React.useState<Doubt | null>(null);
   const [problems, setProblems] = React.useState<string[]>([]);
   const busy = React.useRef(false);
 
@@ -48,6 +51,12 @@ export function ConvertFlow({ kbId, onDone }: Props) {
       setProgress(t('newDocument.convert.progress', { name: file.name }));
       try {
         const result = await api.convertDocument(kbId, file);
+        const pages = result.doubtfulPages ?? [];
+        if (pages.length > 0) {
+          const create = await new Promise<boolean>((resolve) => setDoubt({ name: file.name, pages, resolve }));
+          setDoubt(null);
+          if (!create) continue;
+        }
         if (result.kind === 'text') {
           // A text that lists nodes and arrows arrives with its graph already built: it becomes a graph document.
           const doc = result.graph
@@ -75,6 +84,10 @@ export function ConvertFlow({ kbId, onDone }: Props) {
     if (created.length > 0) onDone(created, failed);
     else setProblems([...failed, t('newDocument.convert.noneCreated')]);
   };
+
+  if (doubt) {
+    return <DoubtfulReading name={doubt.name} pages={doubt.pages} onCreate={() => doubt.resolve(true)} onSkip={() => doubt.resolve(false)} />;
+  }
 
   if (picking) {
     return <SheetPicker name={picking.name} sheets={picking.sheets} onConfirm={picking.resolve} onSkip={() => picking.resolve([])} />;
