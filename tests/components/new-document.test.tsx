@@ -52,6 +52,31 @@ describe('NewDocumentSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('a doubtful reading is said before the document exists, and the person decides', async () => {
+    const convert = { match: on('POST', /\/documents\/convert$/), respond: () => json({ kind: 'text', title: 'Form', markdown: 'x', doubtfulPages: [2, 5, 6, 7] }) };
+    const { calls } = mockFetch([convert, created(), { match: on('POST', /\/documents\/index$/), respond: () => json({ results: [{ id: 'd1', ok: true }] }) }]);
+    renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
+    const user = await openMethod(/^Convert/);
+    await user.upload(screen.getByTestId('convert-input'), new File(['%PDF'], 'Form.pdf'));
+    const notice = await screen.findByTestId('doubtful-reading');
+    expect(notice).toHaveTextContent('Form.pdf');
+    expect(notice).toHaveTextContent('Pages 2, 5–7:');
+    expect(bodies(calls, /\/kb-1\/documents$/)).toHaveLength(0);
+    await user.click(within(notice).getByRole('button', { name: 'Create document' }));
+    await waitFor(() => expect(bodies(calls, /\/kb-1\/documents$/)).toHaveLength(1));
+  });
+
+  it('a doubtful file the person declines creates nothing, and the next one goes on', async () => {
+    let n = 0;
+    const convert = { match: on('POST', /\/documents\/convert$/), respond: () => json(++n === 1 ? { kind: 'text', title: 'Form', markdown: 'x', doubtfulPages: [1] } : { kind: 'text', title: 'Plan', markdown: 'y' }) };
+    const { calls } = mockFetch([convert, created(), { match: on('POST', /\/documents\/index$/), respond: () => json({ results: [{ id: 'd1', ok: true }] }) }]);
+    renderApp(<NewDocumentSheet kbId="kb-1" canCreate />);
+    const user = await openMethod(/^Convert/);
+    await user.upload(screen.getByTestId('convert-input'), [new File(['x'], 'Form.pdf'), new File(['y'], 'Plan.pdf')]);
+    await user.click(within(await screen.findByTestId('doubtful-reading')).getByRole('button', { name: 'Do not create it' }));
+    await waitFor(() => expect(bodies(calls, /\/kb-1\/documents$/)).toEqual([expect.objectContaining({ title: 'Plan' })]));
+  });
+
   it('[TS-630] a PDF becomes a text document that opens at once and is indexed (auto index on)', async () => {
     const { calls } = mockFetch([
       { match: on('POST', /\/documents\/convert$/), respond: () => json({ kind: 'text', title: 'Vacaciones', markdown: '# Vacaciones' }) },
