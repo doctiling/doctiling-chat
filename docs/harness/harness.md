@@ -12,7 +12,7 @@ Same definitions as <https://raalzate.github.io/agent-harness/>, scaled to a sma
 |---|---|---|
 | harness self-test | `node scripts/harness-selftest.mjs` | a hook that no longer bites (one sample derived from every rule), a guard that bites innocent work, the Stop hook dead in a worktree, a gate signal without `# why:`, a gotcha without its mechanism, CI not running the gate, `core.hooksPath` unset, a stale STATUS.md |
 | docs link-check | `node scripts/docs-linkcheck.mjs` | a `docs/...` pointer to a file that is not tracked |
-| link @doctiling/ui | `node scripts/link-ui.mjs` | no design-system checkout next to this repo (`../web/packages/ui` or `DOCTILING_UI_DIR`): typecheck and tests would resolve nothing |
+| link @doctiling/ui | `node scripts/link-ui.mjs` | no design-system checkout next to this repo (`../studio/packages/ui` or `DOCTILING_UI_DIR`): typecheck and tests would resolve nothing |
 | white-label guard | `node scripts/white-label-guard.mjs` | a vendor name anywhere under `src/` or `public/` (copy, SW source, offline page, code) |
 | lint | `npm run lint` | a native `title=` in JSX, an `<IconButton>` without `label`, an import of `next` or `@/` (host-agnostic), unused code, type-only imports |
 | typecheck | `npm run typecheck` | type errors, a broken import, a drift from the API types in `src/lib/api.ts`, a `ChatAppProps` contract break |
