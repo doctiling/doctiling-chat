@@ -630,6 +630,8 @@
     "reason": "a guide recommending what a guard forbids leaves the agent in a retry loop."
   },
   "panel": {
+    "enabled": false,
+    "$comment": "one panel for every doctiling project lives in doctiling-workspace (owner 2026-12-18); this repo's gate still writes its registry",
     "out": ".git/harness-panel",
     "sources": {
       "guide": "CLAUDE.md",

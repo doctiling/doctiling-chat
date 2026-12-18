@@ -160,7 +160,7 @@ export function leerBandeja(raiz, spec, ahora = new Date(), lanzar = refrescarDe
   return { ok: true, leidoEn: b.leidoEn ?? null, items: b.items, prs: Array.isArray(b.prs) ? b.prs : [] };
 }
 
-function refrescarDesprendido(raiz, argv) {
+export function refrescarDesprendido(raiz, argv) {
   try {
     const [cmd, ...args] = argv;
     const hijo = spawn(cmd === "node" ? process.execPath : cmd, args, { cwd: raiz, detached: true, stdio: "ignore", windowsHide: true });
@@ -361,6 +361,11 @@ export function remedioDe(texto, cierre) {
  * o agente) y cómo se cierra. La lista de STATUS sólo trae el título y el `#n` del evento; sin
  * cruzarla, el panel mostraba veinte títulos y ninguna acción.
  */
+/** Cómo se nombra una deuda: por su evento si lo tiene; si no, por su título (no «#null», #83). */
+export function nombreDeDeuda(d) {
+  return d.n ? `#${d.n}` : `«${d.titulo}»`;
+}
+
 export function deudaAccionable(m) {
   const eventos = new Map((m.estado?.bitacora ?? []).map((e) => [e.n, e]));
   const rep = repartoDe(m);
@@ -375,7 +380,10 @@ export function deudaAccionable(m) {
       const n = Number(/·\s*#(\d+)/.exec(texto)?.[1] ?? NaN);
       const ev = Number.isFinite(n) ? eventos.get(n) : null;
       const titulo = quitarMarcas(texto.replace(/\s*·\s*#\d+.*$/, "")).replace(/[:.]$/, "");
-      const detalle = ev ? quitarMarcas(ev.que).replace(/^[:;,.\s]+/, "") : quitarMarcas(it.hijos?.map((h) => h.texto).join(" ") ?? "");
+      // Sin evento, el detalle son las sub-viñetas. `vinetasDe` las guarda como texto plano; leerlas
+      // como objetos (`h.texto`) vaciaba el detalle y ninguna deuda sin `#n` mostraba su cierre (#83).
+      const hijos = (it.hijos ?? []).map((h) => (typeof h === "string" ? h : h?.texto ?? "")).filter(Boolean);
+      const detalle = ev ? quitarMarcas(ev.que).replace(/^[:;,.\s]+/, "") : quitarMarcas(hijos.join(" "));
       return {
         n: Number.isFinite(n) ? n : null,
         titulo,
@@ -568,7 +576,7 @@ export function promptDeSenal(r) {
 
 export function promptDeDeuda(d) {
   return [
-    `Cerrar la deuda #${d.n} de STATUS.md: «${d.titulo}».`,
+    d.n ? `Cerrar la deuda #${d.n} de STATUS.md: «${d.titulo}».` : `Cerrar la deuda «${d.titulo}» de STATUS.md.`,
     d.detalle ? `Qué pasa: ${d.detalle}` : null,
     d.remedio ? `Cómo se cierra (según la bitácora): ${d.remedio}` : "La bitácora no dice cómo se cierra: proponé un criterio de cierre verificable antes de tocar nada.",
     d.evidencia ? `Se verifica con: \`${d.evidencia}\`.` : null,
@@ -646,7 +654,7 @@ export function accionesPorPestana(m) {
   const sinRemedio = deuda.filter((d) => !d.remedio);
   const estado = conRemedio.map((d) => acc(d.dueno, d.senales.length ? "rojo" : "advertencia", `${d.titulo} — ${d.remedio}`, d.n ? `deuda #${d.n}` : null));
   if (sinRemedio.length) {
-    estado.push(acc("humano", "info", `${sinRemedio.length} deuda(s) no dicen cómo se cierran (${sinRemedio.map((d) => `#${d.n}`).join(", ")}): decidir para cada una el criterio de cierre, o cerrarla si ya no aplica`, "node scripts/status.mjs record"));
+    estado.push(acc("humano", "info", `${sinRemedio.length} deuda(s) no dicen cómo se cierran (${sinRemedio.map(nombreDeDeuda).join(", ")}): decidir para cada una el criterio de cierre, o cerrarla si ya no aplica`, "node scripts/status.mjs record"));
   }
   // La bitácora anota el veredicto cuando CAMBIA (gate.mjs, anotarVeredicto), así que su commit es
   // «verde desde X», no «el último gate». Comparar el commit pedía actualizarla en cada corrida

@@ -8,3 +8,4 @@ coverage/
 .ui
 # npm pack output (local install into a sibling host while a tag is not pushed yet)
 *.tgz
+/.codegraph/
