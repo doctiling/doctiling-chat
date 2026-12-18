@@ -31,6 +31,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 // El mismo helper que usan el hook y el lint: comparar contra la lista DECLARADA dejaba pasar
@@ -1447,6 +1448,42 @@ if (corre("estado") && hookFiles.has("gate-stop.mjs") && config.gate?.marker) {
       if (respaldoPreguntaReal === null) fs.rmSync(preguntaReal, { force: true });
       else fs.writeFileSync(preguntaReal, respaldoPreguntaReal);
     }
+  }
+}
+
+// 3e-ter-bis. La marca del gate POR SESIÓN. `.git/gate-dirty` era una sola para todas las sesiones de
+// la raíz: con otra sesión editando en el mismo árbol, su edición volvía a poner la marca y gate-stop
+// frenaba para siempre a quien ya tenía el gate verde. Ahora la marca lista cada archivo
+// con la sesión que lo editó y su huella; gate-stop frena solo por lo de ESTA sesión y dice qué falta;
+// una marca vieja (texto sin dueño) sigue frenando a todos, como antes.
+if (corre("estado") && hookFiles.has("gate-stop.mjs") && hookFiles.has("post-edit-check.mjs") && config.gate?.marker && (config.gate?.codeGlobs ?? []).length && (config.gate?.codeExtensions ?? []).length) {
+  const estado = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "harness-marca-sesion-")));
+  const caso = (cond, nombre, falla) => (cond ? ok(`marca por sesión: ${nombre}`) : bad(`marca por sesión: ${nombre}`, falla));
+  const conEstado = (hook, payload) => {
+    const r = spawnSync("node", [abs(`.claude/hooks/${hook}`)], { input: JSON.stringify({ cwd: REPO_ROOT, ...payload }), encoding: "utf8", env: { ...process.env, HARNESS_STATE_DIR: estado } });
+    return { status: r.status, salida: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+  };
+  const marca = path.join(estado, String(config.gate.marker).replace(/^\.git\//, ""));
+  const archivo = `${config.gate.codeGlobs[0].replace(/\/$/, "")}/ejemplo-selftest${config.gate.codeExtensions[0]}`;
+  try {
+    conEstado("post-edit-check.mjs", { hook_event_name: "PostToolUse", tool_name: "Write", session_id: "sesion-a", tool_input: { file_path: abs(archivo), content: "" } });
+    let leida = null;
+    try { leida = JSON.parse(fs.readFileSync(marca, "utf8")); } catch { /* queda null */ }
+    caso(leida?.archivos?.[archivo]?.sesion === "sesion-a", "post-edit-check anota el archivo con la sesión que lo editó", `marca: ${fs.existsSync(marca) ? fs.readFileSync(marca, "utf8").slice(0, 160) : "(no existe)"}`);
+
+    const ajena = conEstado("gate-stop.mjs", { hook_event_name: "Stop", stop_hook_active: false, session_id: "sesion-b" });
+    caso(ajena.status === 0, "gate-stop NO frena a otra sesión por cambios ajenos", `exit ${ajena.status}: ${ajena.salida.slice(0, 160)}`);
+
+    const propia = conEstado("gate-stop.mjs", { hook_event_name: "Stop", stop_hook_active: false, session_id: "sesion-a" });
+    caso(propia.status === 2 && propia.salida.includes(archivo), "gate-stop frena a la sesión dueña y nombra el archivo sin medir", `exit ${propia.status}: ${propia.salida.slice(0, 200)}`);
+
+    fs.writeFileSync(marca, "selftest");
+    const vieja = conEstado("gate-stop.mjs", { hook_event_name: "Stop", stop_hook_active: false, session_id: "sesion-b" });
+    caso(vieja.status === 2, "una marca vieja (texto sin dueño) sigue frenando a cualquier sesión", `exit ${vieja.status}`);
+  } catch (e) {
+    bad("marca por sesión", e.stack?.split("\n").slice(0, 3).join(" · ") ?? String(e));
+  } finally {
+    fs.rmSync(estado, { recursive: true, force: true });
   }
 }
 
@@ -3263,9 +3300,16 @@ if (enParte("reglas") && config.coder && fs.existsSync(abs("scripts/coder-spawn.
     const hecho = spawn([...base, "--branch", "feat/sum", "--apply"]);
     const visto = fs.existsSync(registro) ? JSON.parse(fs.readFileSync(registro, "utf8")) : {};
     caso(
-      hecho.status === 0 && /ENTREGA: LISTA/.test(hecho.stdout) && visto.cwd && fs.realpathSync(visto.cwd) === fs.realpathSync(wt(unidad)) && visto.input === "implement the sum\n",
+      hecho.status === 0 && /ENTREGA: LISTA/.test(hecho.stdout) && visto.cwd && fs.realpathSync(visto.cwd) === fs.realpathSync(wt(unidad)) && String(visto.input).startsWith("implement the sum\n"),
       "--apply runs the agent INSIDE its own worktree, outside the root, with the brief by stdin",
       `exit ${hecho.status}: ${`${hecho.stderr}`.trim().slice(0, 160)} · cwd ${visto.cwd}`,
+    );
+    // The process is killed at `timeoutMs`. A limit the agent cannot see is one it cannot plan
+    // around: it gets cut mid-edit instead of committing what it has and closing with a verdict.
+    caso(
+      typeof visto.input === "string" && /\b60 min/.test(visto.input.slice("implement the sum\n".length)) && /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(visto.input),
+      "the brief tells the coder the time limit that will cut it (minutes and deadline)",
+      `stdin was: ${JSON.stringify(String(visto.input).slice(0, 200))}`,
     );
     caso(fs.existsSync(path.join(tmp, ".git", "coder-runs", `${unidad}.log`)), "the transcript goes to .git/, not the source tree", "no transcript under .git/coder-runs");
     caso(spawn([...base, "--branch", "feat/other", "--apply"]).status === 1, "one unit, one worktree: an existing folder is rejected", "reused an existing worktree folder");
@@ -3423,6 +3467,22 @@ for (const regla of config.patterns ?? []) {
   const r = lint(archivo, `${texto}\n`);
   if (r.status !== 0 && r.out.includes(regla.id)) ok(`lint PATRON ${regla.id} muerde`);
   else bad(`lint PATRON ${regla.id} muerde`, `exit ${r.status} sobre \`${archivo}\`: ${r.out.trim() || "sin salida"}`);
+
+  // La muestra derivada prueba UNA alternativa del patrón: con `(A|B|C)` sale `A`, y B y C
+  // podían no morder nunca con el caso en verde. `samples` las nombra (cada una tiene que
+  // morder) y `nonSamples` dice lo que NO tiene que morder (P3): lo que el patrón dejaría
+  // pasar a propósito, como la misma palabra en minúscula.
+  const fallos = [
+    ...(regla.samples ?? []).filter((m) => {
+      const x = lint(archivo, `${m}\n`);
+      return !(x.status !== 0 && x.out.includes(regla.id));
+    }).map((m) => `no muerde «${m}»`),
+    ...(regla.nonSamples ?? []).filter((m) => lint(archivo, `${m}\n`).out.includes(regla.id)).map((m) => `muerde de más «${m}»`),
+  ];
+  if (regla.samples?.length || regla.nonSamples?.length) {
+    if (!fallos.length) ok(`lint PATRON ${regla.id}: ${regla.samples?.length ?? 0} muestra(s) muerden, ${regla.nonSamples?.length ?? 0} inocente(s) pasan`);
+    else bad(`lint PATRON ${regla.id}: muestras declaradas`, fallos.join(" · "));
+  }
 }
 
 // 4b. PUREZA: un import prohibido en la capa pura es rojo, en la SINTAXIS de este repo.
@@ -3729,6 +3789,48 @@ if (enParte("reglas") && config.portablePaths) {
   }
 }
 
+// 4e-bis. El lint no entra a un checkout ANIDADO (una carpeta con su propio `.git`: un worktree de
+//     agente, un clon). Lo recorría entero: en un repo portado con 18 worktrees de agente dentro de la raíz el lint leía el
+//     repo ~19 veces y tardaba 5,5 min en cada gate (2026-11-25), además de poder ponerse rojo por una
+//     copia vieja. Que git lo ignore no alcanza: el barrido es por disco, no por el índice.
+if (enParte("reglas")) {
+  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "harness-lint-anidado-")));
+  try {
+    for (const d of ["scripts", ".claude/hooks", "propio", "anidado/copia", "clon"]) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+    fs.copyFileSync(abs("scripts/repo-lint.mjs"), path.join(tmp, "scripts", "repo-lint.mjs"));
+    fs.copyFileSync(abs(".claude/hooks/harness.mjs"), path.join(tmp, ".claude", "hooks", "harness.mjs"));
+    fs.writeFileSync(
+      path.join(tmp, ".claude", "harness.config.json"),
+      JSON.stringify({
+        lint: { sourceExtensions: [".mjs"] },
+        patterns: [{ id: "CEBO", pattern: "PALABRA_PROHIBIDA_DEL_CEBO", appliesTo: "\\.mjs$", message: "cebo del self-test" }],
+      }),
+    );
+    const cebo = "export const x = 'PALABRA_PROHIBIDA_' + 'DEL_CEBO'; // PALABRA_PROHIBIDA_DEL_CEBO\n";
+    // Un worktree lleva un ARCHIVO `.git`; un clon, una carpeta: los dos son checkouts ajenos.
+    fs.writeFileSync(path.join(tmp, "anidado", "copia", ".git"), "gitdir: /en/otra/parte\n");
+    fs.writeFileSync(path.join(tmp, "anidado", "copia", "viejo.mjs"), cebo);
+    fs.mkdirSync(path.join(tmp, "clon", ".git"));
+    fs.writeFileSync(path.join(tmp, "clon", "ajeno.mjs"), cebo);
+    const lintEn = () => {
+      const r = spawnSync(process.execPath, [path.join(tmp, "scripts", "repo-lint.mjs")], { cwd: tmp, encoding: "utf8" });
+      return { status: r.status, out: `${r.stdout}${r.stderr}` };
+    };
+    const sinPropio = lintEn();
+    if (sinPropio.status === 0 && !/viejo\.mjs|ajeno\.mjs/.test(sinPropio.out)) ok("lint: no entra a un checkout anidado (worktree con archivo `.git`, clon con carpeta `.git`)");
+    else bad("lint: no entra a un checkout anidado", `exit ${sinPropio.status}: ${sinPropio.out.trim().slice(0, 240)}`);
+    // Y sigue mordiendo lo propio: sin esto, «no ver nada» también pasaría el caso de arriba.
+    fs.writeFileSync(path.join(tmp, "propio", "mio.mjs"), cebo);
+    const conPropio = lintEn();
+    if (conPropio.status === 1 && /propio\/mio\.mjs.*\[CEBO\]/.test(conPropio.out) && !/viejo\.mjs|ajeno\.mjs/.test(conPropio.out)) ok("lint: el mismo cebo en un archivo PROPIO sí es rojo");
+    else bad("lint: el cebo en un archivo propio es rojo", `exit ${conPropio.status}: ${conPropio.out.trim().slice(0, 240)}`);
+  } catch (e) {
+    bad("lint: checkout anidado", e.stack?.split("\n").slice(0, 3).join(" · ") ?? String(e));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // 4f. El arnés no escribe temporales dentro del árbol de fuentes. En el abanico esto corre
 //     mientras las otras partes siguen trabajando, así que el padre lo repite al final, con
 //     todas terminadas: es la única pasada que ve lo que dejó CUALQUIER parte (P7).
@@ -3922,6 +4024,25 @@ if (enParte("reglas") && fs.existsSync(abs("scripts/gate.mjs")) && fs.existsSync
       serie.status === 0 && !/Carriles:/.test(texto) && leer("A.fin") <= leer("B.ini") && texto.indexOf("──▶ A") < texto.indexOf("──▶ B") && texto.indexOf("──▶ B") < texto.indexOf("──▶ C"),
       "sin `lanes`, las señales corren en serie y en el orden declarado (el gate de siempre)",
       `exit ${serie.status} · A termina ${leer("A.fin")}, B empieza ${leer("B.ini")} · ${texto.split("\n").filter((l) => /Carriles|──▶/.test(l)).join(" · ")}`,
+    );
+
+    // `gate.finally`: corre una vez, después de la última señal (exclusivas incluidas), con la misma
+    // `HARNESS_GATE_ID` que vieron las señales; con una señal roja también corre, y su propio fallo no
+    // cambia el veredicto.
+    limpiar();
+    const anotaId = (nombre) => ["node", "-e", `require('fs').writeFileSync('.git/${nombre}.ini',Date.now()+' '+process.env.HARNESS_GATE_ID)`];
+    const leerId = (nombre) => fs.readFileSync(path.join(tmp, ".git", `${nombre}.ini`), "utf8").split(" ");
+    const roja = { name: "roja", lane: "b", command: ["node", "-e", "process.exit(3)"], why: "cebo" };
+    const cierreQueFalla = ["node", "-e", "require('fs').writeFileSync('.git/F.ini',Date.now()+' '+process.env.HARNESS_GATE_ID);process.exit(5)"];
+    cfg({ signals: [{ name: "A", lane: "a", command: anotaId("A"), why: "cebo" }, roja, { name: "C", exclusive: true, command: anotaId("C"), why: "cebo" }], lanes: { max: 2 }, lock: false, finally: cierreQueFalla });
+    const conCierre = gate();
+    const [aCuando, aId] = leerId("A");
+    const [cCuando] = leerId("C");
+    const [fCuando, fId] = fs.existsSync(path.join(tmp, ".git", "F.ini")) ? leerId("F") : ["0", ""];
+    caso(
+      conCierre.status === 1 && Number(fCuando) >= Number(cCuando) && Number(cCuando) >= Number(aCuando) && aId && fId === aId && /GATE ROJO/.test(conCierre.stdout),
+      "`gate.finally` corre al final aun con el gate rojo, ve la HARNESS_GATE_ID de las señales y su fallo no cambia el veredicto",
+      `exit ${conCierre.status} · A ${aCuando}/${aId} · C ${cCuando} · cierre ${fCuando}/${fId}`,
     );
 
     // Cerrojo. Un `node` que ya terminó presta un PID muerto; uno que duerme, un PID vivo.
@@ -4328,14 +4449,18 @@ if (enParte("reglas") && fs.existsSync(abs("scripts/gate.mjs")) && fs.existsSync
           command: "npm run gate",
           marker: ".git/gate-dirty",
           lock: false,
+          inputsIgnore: ["src/gen/"],
+          inputsIgnoreKeys: ["datos.vencidos"],
           signals: [
             { name: "cacheable", paths: ["src/"], command: cuenta("cacheable"), why: "cebo" },
+            { name: "lee-config", paths: [".claude/harness.config.json"], command: cuenta("lee-config"), why: "cebo" },
             { name: "sin-paths", command: cuenta("sin-paths"), why: "cebo" },
             { name: "de-afuera", paths: ["src/"], cache: false, command: cuenta("de-afuera"), why: "cebo" },
           ],
         },
         panel: { enabled: false },
         status: { file: "STATUS.md", events: { journal: ".git/journal.jsonl" } },
+        datos: { vencidos: [] },
       }),
     );
     fs.writeFileSync(path.join(tmp, "src", "a.js"), "1");
@@ -4363,8 +4488,56 @@ if (enParte("reglas") && fs.existsSync(abs("scripts/gate.mjs")) && fs.existsSync
     gate();
     caso(n("cacheable") === 2, "commitear lo ya medido sin cambiar su contenido NO la vuelve a correr (la firma es por contenido)", `cacheable corrió ${n("cacheable")} vez/veces`);
 
+    // Un archivo GENERADO (`gate.inputsIgnore`) no es entrada de ninguna señal: en un repo portado,
+    // regenerar el índice de la biblioteca tras un cambio de documentación volvía a correr 11 min de
+    // self-tests que no lo leen. Ignorado = ni invalida la caché ni vuelve relevante la señal en `changed`.
+    fs.mkdirSync(path.join(tmp, "src", "gen"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "src", "gen", "indice.json"), "{}");
+    gate();
+    caso(n("cacheable") === 2, "tocar un archivo de `gate.inputsIgnore` NO la vuelve a correr", `cacheable corrió ${n("cacheable")} vez/veces`);
+    const plan = gate("changed", "--plan");
+    caso(!/▶ cacheable/.test(plan.stdout), "en `changed`, un archivo ignorado no vuelve relevante a la señal", plan.stdout.trim().split("\n").slice(-4).join(" · "));
+    fs.writeFileSync(path.join(tmp, "src", "a.js"), "3");
+    gate();
+    caso(n("cacheable") === 3, "con `inputsIgnore`, tocar una entrada real la sigue volviendo a correr", `cacheable corrió ${n("cacheable")} vez/veces`);
+
+    // Una CLAVE de datos de la config (`gate.inputsIgnoreKeys`) tampoco es entrada: tocar una lista
+    // de excepciones conocidas volvía a correr 20 min de señales que leen las reglas, no esos datos.
+    // Cualquier otra clave de la config sí la vuelve a correr.
+    const cfgPath = path.join(tmp, ".claude", "harness.config.json");
+    const conCfg = (mutar) => { const c = JSON.parse(fs.readFileSync(cfgPath, "utf8")); mutar(c); fs.writeFileSync(cfgPath, JSON.stringify(c)); };
+    const leeAntes = n("lee-config");
+    conCfg((c) => { c.datos.vencidos = ["x|1"]; });
+    gate();
+    caso(n("lee-config") === leeAntes, "tocar solo una clave de `gate.inputsIgnoreKeys` NO vuelve a correr una señal que lee la config", `lee-config corrió ${n("lee-config") - leeAntes} vez/veces de más`);
+    conCfg((c) => { c.otra = 1; });
+    gate();
+    caso(n("lee-config") === leeAntes + 1, "tocar cualquier otra clave de la config SÍ la vuelve a correr", `lee-config corrió ${n("lee-config") - leeAntes} vez/veces de más`);
+
     gate("--no-cache");
-    caso(n("cacheable") === 3, "`--no-cache` mide en frío aunque las entradas no cambien", `cacheable corrió ${n("cacheable")} vez/veces`);
+    caso(n("cacheable") === 4, "`--no-cache` mide en frío aunque las entradas no cambien", `cacheable corrió ${n("cacheable")} vez/veces`);
+
+    // El gate verde borra de la marca SOLO lo que midió: lo editado MIENTRAS corría queda marcado.
+    // Antes borraba la marca entera al terminar, aunque alguien hubiera editado a mitad de la corrida.
+    const marcaGate = path.join(tmp, ".git", "gate-dirty");
+    const huella = (rel) => createHash("sha1").update(fs.readFileSync(path.join(tmp, rel))).digest("hex").slice(0, 16);
+    fs.writeFileSync(path.join(tmp, "src", "b.js"), "b1");
+    fs.writeFileSync(marcaGate, JSON.stringify({ v: 1, archivos: { "src/a.js": { sesion: "s", huella: huella("src/a.js") } } }));
+    conCfg((c) => {
+      c.gate.signals.push({
+        name: "edita-a-mitad",
+        command: ["node", "-e", `const fs=require('fs');fs.writeFileSync('src/b.js','b2');const m=JSON.parse(fs.readFileSync('.git/gate-dirty','utf8'));m.archivos['src/b.js']={sesion:'s',huella:'cambio'};fs.writeFileSync('.git/gate-dirty',JSON.stringify(m))`],
+        why: "cebo",
+      });
+    });
+    const conEdicion = gate("--no-cache");
+    let resto = null;
+    try { resto = JSON.parse(fs.readFileSync(marcaGate, "utf8")); } catch { /* queda null */ }
+    caso(
+      /GATE VERDE/.test(conEdicion.stdout) && resto && !resto.archivos["src/a.js"] && resto.archivos["src/b.js"],
+      "el gate verde borra lo que midió y deja marcado lo editado mientras corría",
+      `marca: ${fs.existsSync(marcaGate) ? fs.readFileSync(marcaGate, "utf8").slice(0, 160) : "(borrada entera)"}`,
+    );
 
     // Un nombre con un byte no ASCII: git lo lista entrecomillado y escapado salvo que se le pida
     // que no. Así escrito no casaba con ningún `paths`, su edición no entraba en la firma y el gate
@@ -4441,6 +4614,65 @@ if (enParte("reglas") && fs.existsSync(abs("scripts/gate.mjs")) && fs.existsSync
     const espera = Date.now() + 5000;
     while (Date.now() < espera) spawnSync(process.execPath, ["-e", "setTimeout(()=>{},250)"]);
     caso(!fs.existsSync(path.join(tmp, ".git", "nieto.vivo")), "el corte alcanza al árbol: el nieto no sobrevive al hijo colgado", "el nieto escribió `.git/nieto.vivo` después del corte");
+
+    // Un HUÉRFANO que heredó el pipe de la señal: su padre murió antes del corte, así que el corte
+    // del árbol no lo alcanza y el pipe sigue abierto mientras viva. El gate no puede esperar el
+    // `close` de ese pipe: el 2026-11-24 el sandbox dejó huérfanos así y el gate quedó parado
+    // 25 min después de cortar la e2e. El huérfano vive 40 s; el gate tiene que salir mucho antes.
+    const huerfano = "setTimeout(()=>{},40000)";
+    // El huérfano arranca FUERA de la carpeta temporal: en Windows un proceso vivo cuyo cwd es esa
+    // carpeta impide borrarla (EPERM en el `rmSync` del final).
+    const intermedio = `require('child_process').spawn(process.execPath,['-e',${JSON.stringify(huerfano)}],{stdio:['ignore','inherit','inherit'],detached:true,cwd:require('os').homedir()}).unref();process.exit(0)`;
+    const conHuerfano = `require('child_process').spawn(process.execPath,['-e',${JSON.stringify(intermedio)}],{stdio:['ignore','inherit','inherit']});setInterval(()=>{},1000)`;
+    fs.writeFileSync(
+      path.join(tmp, ".claude", "harness.config.json"),
+      JSON.stringify({
+        gate: {
+          command: "npm run gate",
+          marker: ".git/gate-dirty",
+          lock: false,
+          signals: [{ name: "huerfana", lane: "uno", timeoutMinutes: 0.02, command: ["node", "-e", conHuerfano], why: "cebo" }],
+        },
+        panel: { enabled: false },
+        status: { file: "STATUS.md", events: { journal: ".git/journal.jsonl" } },
+      }),
+    );
+    const t1 = Date.now();
+    const conPipe = gate();
+    const tardoHuerfano = Date.now() - t1;
+    const registroHuerfano = JSON.parse(fs.readFileSync(path.join(tmp, ".git", "harness-gate.json"), "utf8"));
+    caso(
+      conPipe.status === 1 && tardoHuerfano < 25000 && /COLGADA/.test(registroHuerfano.senales.huerfana?.motivo ?? ""),
+      "cortada la señal, un huérfano que heredó su pipe no deja al gate esperando: sale ROJO con «COLGADA»",
+      `exit ${conPipe.status} · ${tardoHuerfano} ms · motivo ${registroHuerfano.senales.huerfana?.motivo}`,
+    );
+
+    // Una señal que SALE bien y deja vivo, a propósito, un proceso que heredó su salida (un servidor
+    // para las señales siguientes). Sin límite de tiempo: el gate no puede esperar el `close` de ese
+    // pipe. El retenedor vive 40 s; el gate tiene que salir verde, mucho antes, y avisarlo.
+    const retenedor = `require('child_process').spawn(process.execPath,['-e',${JSON.stringify(huerfano)}],{stdio:['ignore','inherit','inherit'],detached:true,cwd:require('os').homedir()}).unref();console.log('listo');process.exit(0)`;
+    fs.writeFileSync(
+      path.join(tmp, ".claude", "harness.config.json"),
+      JSON.stringify({
+        gate: {
+          command: "npm run gate",
+          marker: ".git/gate-dirty",
+          lock: false,
+          signals: [{ name: "deja-vivo", lane: "uno", timeoutMinutes: 0, command: ["node", "-e", retenedor], why: "cebo" }],
+        },
+        panel: { enabled: false },
+        status: { file: "STATUS.md", events: { journal: ".git/journal.jsonl" } },
+      }),
+    );
+    const t2 = Date.now();
+    const conRetenida = gate();
+    const tardoRetenida = Date.now() - t2;
+    const registroRetenida = JSON.parse(fs.readFileSync(path.join(tmp, ".git", "harness-gate.json"), "utf8"));
+    caso(
+      conRetenida.status === 0 && tardoRetenida < 30000 && registroRetenida.senales["deja-vivo"]?.estado === "verde" && /salida abierta/.test(registroRetenida.senales["deja-vivo"]?.aviso ?? ""),
+      "una señal que sale bien y deja vivo algo con su salida no deja al gate esperando: vale su código de salida, con aviso",
+      `exit ${conRetenida.status} · ${tardoRetenida} ms · estado ${registroRetenida.senales["deja-vivo"]?.estado} · aviso ${registroRetenida.senales["deja-vivo"]?.aviso}`,
+    );
 
     configurar("diez");
     const malo = gate();
@@ -5572,7 +5804,16 @@ process.exit(results.length ? 100 : 0);
 `,
       );
 
-      const bait = (agentName, { promptfoo = ["node", fake], minNode = "0.0.0", cases = null, extra = [] } = {}) => {
+      // Metered: answers in the CLI's JSON envelope only when asked for it, and writes down the
+      // effort it was launched with. A verdict found only because the regex reached into the JSON
+      // blob would hide a broken unwrap, so the envelope puts the verdict under `result` alone.
+      const effortSeen = path.join(tmp, "effort-seen");
+      agent(
+        "metered",
+        `const a = process.argv.slice(2);\nconst e = a.indexOf("--effort");\nfs.writeFileSync(${JSON.stringify(effortSeen)}, e === -1 ? "none" : a[e + 1]);\nconst v = t.includes("FAIL") ? "VEREDICTO: ROJO\\nscripts/x.mjs:3" : "VEREDICTO: VERDE";\nconsole.log(a.includes("--json-please") ? JSON.stringify({ result: v, total_cost_usd: 0.25 }) : v);`,
+      );
+
+      const bait = (agentName, { promptfoo = ["node", fake], minNode = "0.0.0", cases = null, extra = [], spec: more = {} } = {}) => {
         const file = path.join(tmp, `config-${agentName}.json`);
         fs.writeFileSync(
           file,
@@ -5586,6 +5827,7 @@ process.exit(results.length ? 100 : 0);
               minScore: 1,
               command: ["node", path.join(tmp, "{agent}.cjs")],
               grader: ["node", path.join(tmp, "grader.cjs")],
+              ...more,
               suites: [
                 {
                   agent: agentName,
@@ -5615,6 +5857,29 @@ process.exit(results.length ? 100 : 0);
       for (const d of leaked) fs.rmSync(path.join(d, touch), { force: true });
       if (/quality 0\.70/.test(good.out)) ok("AI eval: the rubric score is read from promptfoo's grading, not from namedScores (weight 0 shows 0 there)");
       else bad("AI eval: the rubric score is reported", good.out.trim().slice(0, 240));
+
+      // Cost and effort: a change to an agent is judged by accuracy AND cost (ADR 0020), and the
+      // lever for depth is `effort`, so the eval has to be able to set it and to read what it cost.
+      const metered = { usage: { args: ["--json-please"], result: "result", cost: "total_cost_usd" }, effortArgs: ["--effort", "{effort}"] };
+      const priced = bait("metered", { spec: metered, extra: ["--effort=low"] });
+      const effortGot = fs.existsSync(effortSeen) ? fs.readFileSync(effortSeen, "utf8") : "";
+      if (priced.status === 0 && /2\/2.*red/.test(priced.out) && /\$0\.250\/call/.test(priced.out) && effortGot === "low")
+        ok("AI eval: with `usage` the verdict is read from the envelope's result and the suite reports its cost per call; `--effort` reaches the agent");
+      else bad("AI eval: cost and effort", `exit ${priced.status} · effort seen «${effortGot}»: ${priced.out.trim().slice(0, 240)}`);
+      // Without `--effort`, the eval measures what production runs: the agent's frontmatter effort.
+      // `claude -p --agent` ignores that field, so a suite run bare measured the default effort
+      // while the subagent ran at another — the number was not about the agent in use.
+      fs.mkdirSync(path.join(tmp, "agents"), { recursive: true });
+      fs.writeFileSync(path.join(tmp, "agents", "metered.md"), "---\nname: metered\ntools: Read\neffort: high\n---\nbody\n");
+      fs.rmSync(effortSeen, { force: true });
+      const fromFile = bait("metered", { spec: { ...metered, agentsDir: "agents" } });
+      const effortFile = fs.existsSync(effortSeen) ? fs.readFileSync(effortSeen, "utf8") : "";
+      if (fromFile.status === 0 && effortFile === "high" && /effort high/.test(fromFile.out))
+        ok("AI eval: without `--effort`, the agent runs at its frontmatter `effort` (what production runs), and the suite line says which");
+      else bad("AI eval: frontmatter effort", `exit ${fromFile.status} · effort seen «${effortFile}»: ${fromFile.out.trim().slice(0, 240)}`);
+      const noLever = bait("metered", { spec: { usage: metered.usage }, extra: ["--effort=low"] });
+      if (noLever.status === 1 && /effortArgs/.test(noLever.out)) ok("AI eval: `--effort` without `aiEval.effortArgs` is an error, not a run at the default effort");
+      else bad("AI eval: --effort needs effortArgs", `exit ${noLever.status}: ${noLever.out.trim().slice(0, 240)}`);
 
       const lenient = bait("lenient");
 
@@ -6349,6 +6614,28 @@ if (corre("fuera")) {
       if (bien) ok("panel: el reparto de «Qué hacer» sale de `panel.triage` (externo con su etiqueta, decisión, contenedor, dueño de la deuda, comandos del gestor)");
       else bad("panel: reparto desde `panel.triage`", `esperando [${ids(b.humano.esperando)}] · decidir [${ids(b.humano.decidir)}] · frentes [${ids(b.humano.frentes)}] · tomar ${tomar?.tomar} · ver ${tomar?.ver} · dueño ${b.comandoDueno} · deuda ${deuda.map((d) => `#${d.n}=${d.dueno}`).join(" ")}`);
 
+      // Deuda SIN `#n` (bitácora apagada o deuda escrita a mano): el cierre vive en su sub-viñeta.
+      // Con la forma REAL que devuelve `vinetasDe` (hijos como texto): leerlos como objetos dejaba
+      // el detalle vacío, ninguna deuda mostraba su cierre y la acción listaba «#null» (#83).
+      {
+        const { vinetasDe } = await import(url("leer-fuentes.mjs"));
+        const { accionesPorPestana } = await import(url("leer-resumen.mjs"));
+        const items = vinetasDe("- Falta el índice del banco\n  - Se cierra cuando el banco corra en CI.\n- Renombrar un helper\n");
+        const sinN = {
+          reparto: specDelPanel({ panel: { triage: { closurePattern: "se cierra cuando" } } }).triage,
+          estado: { deuda: { grupos: [{ titulo: "Deuda", items }] }, bitacora: [] },
+          reglas: { gate: { signals: [], command: "npm run gate" } },
+          enVivo: null,
+        };
+        const d = deudaAccionable(sinN);
+        const textos = accionesPorPestana(sinN).estado.map((a) => a.texto).join(" | ");
+        const bienSinN =
+          /banco corra en CI/.test(d[0]?.remedio ?? "") && d[1]?.remedio === null &&
+          !/#null/.test(textos) && /«Renombrar un helper»/.test(textos);
+        if (bienSinN) ok("panel: una deuda sin `#n` muestra el cierre de su sub-viñeta, y la que no lo dice se nombra por su título (no «#null»)");
+        else bad("panel: deuda sin `#n`", `remedios ${d.map((x) => x.remedio).join(" / ")} · acciones ${textos}`);
+      }
+
       const pelado = construirBandeja(modeloCon({}));
       const sinInventar = pelado.humano.esperando.length === 0 && pelado.comandoDueno === null && pelado.agente.ya.every((x) => !x.tomar && !x.ver);
       if (sinInventar) ok("panel: sin `panel.triage` ningún ítem es «externo» y ningún comando del gestor se inventa");
@@ -6610,6 +6897,76 @@ if (corre("fuera")) {
     const caido = leerGestor(REPO_ROOT, spec, [], () => ({ status: 1, stdout: "", stderr: "sin credenciales" }));
     if (citas.map((c) => c.id).join(",") === "#7,#12" && leido.ok && leido.items[0].cerrado && !caido.ok && /sin credenciales/.test(caido.error)) ok("panel: las citas salen del patrón del gestor y un gestor caído es «sin dato» con su error");
     else bad("panel: contrato con el gestor", `citas ${citas.map((c) => c.id).join(",")} · leído ${JSON.stringify(leido).slice(0, 120)} · caído ${JSON.stringify(caido).slice(0, 120)}`);
+    // 11m. El INCREMENTO: la pestaña nació en un repo portado y traía su cliente adentro (el prefijo
+    //      de sus repos, `AB#`, su dominio de correo). Lo que se prueba es la máquina con datos de
+    //      cebo: el parser no cuenta lo que no es trabajo (raíz, merge de PR, lockfile, gemelo de un
+    //      rebase), las referencias salen del patrón del gestor, `<dir>/*` encuentra los clones, el
+    //      lector cae con su motivo y relanza el comando, la agregación cuadra con la ventana
+    //      anterior, y la pestaña aparece sólo si el repo la declara.
+    {
+      const inc = await import(pathToFileURL(abs("scripts/increment.mjs")).href);
+      const { leerIncremento, agregar } = await import(url("leer-incremento.mjs"));
+      const { renderizarHtml } = await import(url("plantilla.mjs"));
+      const R = "\x1e", F = "\x1f";
+      const dia = 86400, t0 = 1_800_000_000;
+      const log = [
+        `${R}aaa${F}${F}${t0}${F}ana@equipo.dev${F}importación inicial\n\n10\t0\tsrc/a.js`,
+        `${R}bbb${F}aaa${F}${t0 + dia}${F}ana@equipo.dev${F}cobro PROJ-7 y #12\n\n5\t2\tsrc/a.js\n900\t100\tpackage-lock.json`,
+        `${R}ccc${F}bbb${F}${t0 + dia}${F}ana@equipo.dev${F}cobro PROJ-7 y #12 (rebase)\n\n5\t2\tsrc/a.js\n900\t100\tpackage-lock.json`,
+        `${R}ddd${F}ccc${F}${t0 + 2 * dia}${F}otro@afuera.com${F}Merged PR 41: cobro\n\n5\t2\tsrc/a.js`,
+        `${R}eee${F}ddd${F}${t0 + 2 * dia}${F}otro@afuera.com${F}ajuste\n\n1\t1\tsrc/{viejo => nuevo}/b.js`,
+      ].join("\n");
+      const c = inc.parsearLog(log, "repo-x", { propios: ["@equipo.dev"], patron: "(^|[^A-Za-z0-9_])(#[0-9]+|[A-Z]+-[0-9]+)" });
+      const okParser = c.length === 2 && c[0].a === 5 && c[0].d === 2 && c[0].f === 1 && c[0].n === 1 && c[0].w.join(",") === "#12,PROJ-7" && c[1].n === 0 && c[1].w.length === 0;
+      if (okParser) ok("incremento: el parser no cuenta raíz, squash de PR, lockfile ni gemelo de rebase, y las referencias salen del patrón del gestor");
+      else bad("incremento: parser", JSON.stringify(c).slice(0, 240));
+
+      const ws = temporal("harness-incremento-");
+      try {
+        for (const d of ["clones/uno/.git", "clones/dos/.git", "clones/sin-git"]) fs.mkdirSync(path.join(ws, d), { recursive: true });
+        fs.mkdirSync(path.join(ws, ".git"));
+        const repos = inc.resolverRepos(ws, [".", "clones/*", "no-existe/*"]).map((r) => r.nombre);
+        if (repos.join(",") === `${path.basename(ws)},dos,uno`) ok("incremento: `repos` resuelve `.` y `<dir>/*` (sólo las subcarpetas con `.git`)");
+        else bad("incremento: repos", repos.join(","));
+
+        let lanzado = null;
+        const spec = { file: ".git/inc.json", command: ["node", "x.mjs"], maxAgeMinutes: 60 };
+        const sinDatos = leerIncremento(ws, spec, new Date(), (_r, argv) => (lanzado = argv));
+        escribir(ws, ".git/inc.json", JSON.stringify({ generado: t0 + 3 * dia, tzMin: 0, repos: [{ repo: "repo-x", commits: 2 }], commits: c }));
+        const conDatos = leerIncremento(ws, spec, new Date(), () => {});
+        if (!sinDatos.ok && /todavía no hay datos/.test(sinDatos.error) && lanzado?.join(" ") === "node x.mjs" && conDatos.ok && conDatos.commits.length === 2) ok("incremento: sin caché es «sin dato» con su motivo y relanza el comando; con caché lo lee");
+        else bad("incremento: lector", `sin datos ${JSON.stringify(sinDatos)} · lanzado ${lanzado} · con datos ${conDatos.ok}`);
+
+        const ag = agregar(c, { hasta: t0 + 2 * dia + 3600, dias: 2, tzMin: 0 });
+        const delEquipo = agregar(c, { hasta: t0 + 3 * dia, dias: 7, tzMin: 0, soloNuestros: true });
+        if (ag.actual.commits === 2 && ag.actual.neto === 3 && ag.porDia.length === 2 && ag.porDia.at(-1).acumulado === 3 && delEquipo.actual.commits === 1 && delEquipo.workItems.length === 2) ok("incremento: la agregación cuadra (ventana, neto acumulado, sólo el equipo, ítems)");
+        else bad("incremento: agregación", JSON.stringify(ag.actual));
+
+        // Con la capa en vivo REAL de este repo (como la arma `generar.mjs`), sin sondas ni red: un
+        // modelo a mano se desactualiza con cada sección nueva del panel.
+        const { construirEnVivo } = await import(url("leer-en-vivo.mjs"));
+        const { specDelPanel } = await import(url("leer-fuentes.mjs"));
+        const base = construirModelo(REPO_ROOT, { config, settings });
+        const vivo = await construirEnVivo(REPO_ROOT, base, { ...specDelPanel(config), probes: [], tracker: null, inbox: null, increment: null }, { settings, config, historialPrevio: [], sonda: async () => ({ viva: false }) });
+        const modeloCon = (incremento) => renderizarHtml({ ...base, enVivo: { ...vivo, incremento } });
+        const con = modeloCon(conDatos);
+        const sin = modeloCon(null);
+        if (/data-pestana="incremento"/.test(con) && /id="inc-modelo"/.test(con) && !/data-pestana="incremento"/.test(sin)) ok("incremento: la pestaña aparece con datos y no aparece sin `panel.increment`");
+        else bad("incremento: pestaña", `con: ${/data-pestana="incremento"/.test(con)} · sin: ${/data-pestana="incremento"/.test(sin)}`);
+      } catch (e) {
+        bad("incremento", e.stack?.split("\n").slice(0, 3).join(" · ") ?? String(e));
+      } finally {
+        fs.rmSync(ws, { recursive: true, force: true });
+      }
+
+      // El avance POR FRENTE (`fronts` del adaptador del gestor): uno que no cuadra se descarta
+      // entero, y la tabla lleva el total al pie.
+      const { tablaDeFrentes } = await import(url("plantilla.mjs"));
+      const conFrentes = leerGestor(REPO_ROOT, spec, [], () => ({ status: 0, stdout: JSON.stringify({ items: [], fronts: [{ id: "E1", title: "Pagos", total: 4, closed: 1, inProgress: 2 }, { id: "E2", title: "Roto", total: 2, closed: 5 }] }), stderr: "" }));
+      const tablaF = conFrentes.ok ? tablaDeFrentes(conFrentes.frentes) : "";
+      if (conFrentes.ok && conFrentes.frentes.length === 1 && conFrentes.frentes[0].pct === 25 && /Pagos/.test(tablaF) && /Total/.test(tablaF) && !/Roto/.test(tablaF)) ok("panel: el avance por frente sale del gestor y un frente que no cuadra se descarta");
+      else bad("panel: avance por frente", JSON.stringify(conFrentes).slice(0, 200));
+    }
   }
 }
 
@@ -6753,8 +7110,8 @@ if (corre("biblioteca")) {
       conf(undefined);
       const sinBiblioteca = hook("dónde se parsea el config y qué dice la documentación sobre eso");
       if (!docsRoute) skip("graph-first: the border with the librarian", "the config has no `library` route in `sdd.routes`");
-      else if (/`kb\/`\) NO es de este índice: es del subagente `librarian`/.test(codigo) && !/PARALELO/.test(codigo) && /explorer` y `librarian` en PARALELO/.test(mixta) && !/librarian/.test(sinBiblioteca))
-        ok("graph-first: names the librarian for the docs, asks for both subagents in parallel on a mixed question, and says nothing of it without `library`");
+      else if (/`kb\/`\) no está en este índice: la indexa la biblioteca \(`librarian`\)/.test(codigo) && !/en paralelo/.test(codigo) && /explorer` y `librarian` en paralelo/.test(mixta) && !/librarian/.test(sinBiblioteca))
+        ok("graph-first: names the librarian for the docs, offers both subagents in parallel on a mixed question, and says nothing of it without `library`");
       else bad("graph-first: the border with the librarian", `code: ${codigo.slice(-200)} · mixed: ${mixta.slice(-200)} · without library: ${/librarian/.test(sinBiblioteca)}`);
     } catch (e) {
       bad("graph-first: border cases", e.stack?.split("\n").slice(0, 3).join(" · ") ?? String(e));
