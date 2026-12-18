@@ -1,5 +1,5 @@
 {
-  "$comment": "The ONLY repo-specific file of the harness. Hooks and scripts are generic copies of github.com/raalzate/agent-harness (pin 119695d, listed in the workspace repo; byte-identical across the doctiling repos). Key reference: docs/config-reference.md in agent-harness. Ported 2026-10-12. Tenant chat package compiled into the studio (doctiling-web spec 045); @doctiling/ui is a host requirement resolved through the .ui symlink.",
+  "$comment": "The ONLY repo-specific file of the harness. Hooks and scripts are generic copies of github.com/raalzate/agent-harness (pin 119695d, listed in the workspace repo; byte-identical across the doctiling repos). Key reference: docs/config-reference.md in agent-harness. Ported 2026-10-12. Tenant chat package compiled into the studio (doctiling-studio spec 045); @doctiling/ui is a host requirement resolved through the .ui symlink.",
   "gate": {
     "command": "npm run gate",
     "fastCommand": "npm run gate",
@@ -121,7 +121,7 @@
     },
     {
       "pattern": "^\\.ui(/|$)",
-      "reason": "`.ui` is a symlink to the sibling web checkout's design system: edit atoms in doctiling-web, never through the link."
+      "reason": "`.ui` is a symlink to the sibling studio checkout's design system: edit atoms in doctiling-studio, never through the link."
     },
     {
       "pattern": "^\\.codegraph/",
@@ -293,7 +293,7 @@
       ".git",
       "coverage",
       ".ui",
-      "web"
+      "studio"
     ],
     "ignoreFiles": [
       "docs/buenas-practicas.md",
@@ -321,8 +321,8 @@
       "docs/harness/harness.md"
     ],
     "ignoreMarker": "linkcheck:ignore",
-    "$commentExternal": "paths that live in doctiling-web and are cited here as mechanisms of principles shared with the host.",
-    "$commentWeb": "`web/` is the sparse checkout of doctiling-web that CI makes for @doctiling/ui (DOCTILING_UI_DIR); gitignored, never this repo's prose."
+    "$commentExternal": "paths that live in doctiling-studio and are cited here as mechanisms of principles shared with the host.",
+    "$commentWeb": "`studio/` is the sparse checkout of doctiling-studio that CI makes for @doctiling/ui (DOCTILING_UI_DIR); gitignored, never this repo's prose."
   },
   "status": {
     "file": "STATUS.md",
@@ -433,7 +433,7 @@
           "\\bcontrato\\b",
           "\\bcontract\\b"
         ],
-        "message": "The API contract is doctiling-web `specs/045-tenant-chat-pwa/contracts/chat-api.md` and the host contract is ChatAppProps: a change here is a change in two repos (web pins this one by tag, P10)."
+        "message": "The API contract is doctiling-workspace `specs/studio/045-tenant-chat-pwa/contracts/chat-api.md` and the host contract is ChatAppProps: a change here is a change in two repos (web pins this one by tag, P10)."
       },
       {
         "route": "copy",

@@ -1,7 +1,7 @@
 // Constitution P3 (tooltip/label on icon controls) and P7 (host-agnostic) are
 // enforced here, not in review: a native `title=` never reaches JSX, every
 // <IconButton> declares `label`, and nothing under src/ imports Next.js or
-// the host's `@/` alias (the package is compiled inside doctiling-web, where
+// the host's `@/` alias (the package is compiled inside doctiling-studio, where
 // `@/` would silently resolve to product code).
 import tseslint from 'typescript-eslint';
 

@@ -1,6 +1,6 @@
 # Constitution — doctiling-chat
 
-**Version 2.1.0** · Principles of the tenant chat package (spec 045 of doctiling-web, plan amendment
+**Version 2.1.0** · Principles of the tenant chat package (spec 045 of doctiling-studio, plan amendment
 2026-10-07: the chat is compiled into the studio).
 Every principle states its strength: **BLOCKING** names the command that fails; otherwise it is **REVIEW**
 (judged by the `reviewer` subagent and the human). Amendments bump the version, in their own commit.
@@ -68,7 +68,7 @@ push, PR and `v*` tag; `release.yml` runs the gate and checks the tag against `v
 
 ## P10 — Consumers pin tags · REVIEW
 
-Every change ships as a new `vX.Y.Z` tag with the `version` bumped; doctiling-web pins the HTTPS tarball.
+Every change ships as a new `vX.Y.Z` tag with the `version` bumped; doctiling-studio pins the HTTPS tarball.
 
 ## P11 — Conduct on error · REVIEW
 

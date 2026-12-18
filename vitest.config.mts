@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
-// `.ui` is a symlink to the design-system source of the doctiling-web checkout
+// `.ui` is a symlink to the design-system source of the doctiling-studio checkout
 // (scripts/link-ui.sh); tsconfig.json maps the same alias for the typecheck.
 const ui = fileURLToPath(new URL('./.ui/src', import.meta.url));
 

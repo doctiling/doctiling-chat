@@ -20,7 +20,7 @@ Same definitions as <https://raalzate.github.io/agent-harness/>, scaled to a sma
 
 ## Hooks
 
-Generic files, byte-identical with doctiling-web / -cli / -mobile / -brand / -landing (doctiling-workspace
+Generic files, byte-identical with doctiling-studio / -cli / -mobile / -brand / -landing (doctiling-workspace
 the workspace drift check (harness-drift) fails on drift); everything repo-specific is in `.claude/harness.config.json`.
 
 | Event | Hook | What it does |
@@ -42,7 +42,7 @@ the workspace drift check (harness-drift) fails on drift); everything repo-speci
 ## Known debt
 
 - The pre-commit is cheap on purpose (protected paths only); the full gate is the `Stop` hook and CI.
-- The gate needs a doctiling-web checkout (private) for `@doctiling/ui`; a contributor without access cannot
+- The gate needs a doctiling-studio checkout (private) for `@doctiling/ui`; a contributor without access cannot
   run typecheck or tests. Retire with a published `@doctiling/ui`.
 
 ## Señales del gate (por nombre, como en `gate.signals` de `.claude/harness.config.json`)

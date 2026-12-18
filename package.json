@@ -1,7 +1,7 @@
 {
   "name": "@doctiling/chat",
   "version": "0.31.0",
-  "description": "Doctiling Chat: the mobile-first, installable chat of a tenant, as a React package compiled into the studio (doctiling-web, spec 045). Pure client: no business rules live here.",
+  "description": "Doctiling Chat: the mobile-first, installable chat of a tenant, as a React package compiled into the studio (doctiling-studio, spec 045). Pure client: no business rules live here.",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
