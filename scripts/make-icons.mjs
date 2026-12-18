@@ -2,7 +2,7 @@
 // the Doctiling four-tile mark with its red tile turned into a speech bubble, so
 // the chat is recognisably Doctiling and distinguishable from the studio icon.
 // Brand colours are read from @doctiling/brand; the two logo-only greys mirror
-// doctiling-web public/icon.svg. Edges are 4×4 supersampled (no jaggies).
+// doctiling-studio public/icon.svg. Edges are 4×4 supersampled (no jaggies).
 // Run: npm run icons (output is committed; sizes come from src/pwa.ts).
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -78,7 +78,7 @@ function png(width, height, pixel) {
   ]);
 }
 
-// Geometry in the 512-unit space of doctiling-web public/icon.svg.
+// Geometry in the 512-unit space of doctiling-studio public/icon.svg.
 const inRoundedRect = (x, y, x0, y0, x1, y1, r) => {
   if (x < x0 || x > x1 || y < y0 || y > y1) return false;
   const cx = Math.max(x0 + r, Math.min(x, x1 - r));

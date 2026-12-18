@@ -2,7 +2,7 @@
 
 Declared debt, each with the condition that retires it.
 
-- **`@doctiling/ui` is a host requirement, not a declared peer.** The design system lives in doctiling-web
+- **`@doctiling/ui` is a host requirement, not a declared peer.** The design system lives in doctiling-studio
   `packages/ui` (private, unpublished); declaring it in `peerDependencies` made npm drop web's workspace link
   on every install (same lesson as `@doctiling/landing`). This repo resolves it through the `.ui` symlink.
   Retire when `@doctiling/ui` ships as its own package pinned by tag: declare the peer, delete `link-ui.sh`.

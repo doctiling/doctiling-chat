@@ -1,7 +1,7 @@
 # CLAUDE.md — doctiling-chat
 
 Doctiling Chat (`@doctiling/chat`): the tenant's mobile-first, installable chat as a **React package compiled
-into the studio** (doctiling-web, spec 045 + plan amendment 2026-10-07). Raw TS, no build step; the host
+into the studio** (doctiling-studio, spec 045 + plan amendment 2026-10-07). Raw TS, no build step; the host
 transpiles it, exactly like `@doctiling/landing`. Pure client of `/api/chat/*`.
 
 - **Host contract** is `ChatAppProps` (`src/ChatApp.tsx`): `basePath`, `locale`, `apiBase`, `signInHref`,
@@ -19,7 +19,7 @@ transpiles it, exactly like `@doctiling/landing`. Pure client of `/api/chat/*`.
   tooltip); native `title=` is banned by eslint. Touch targets ≥ 44 px (`min-h-[44px]`).
 - **Styling**: Tailwind classes of the `@doctiling/ui` preset (`text-muted-foreground`, `bg-card`…); the host
   compiles them (`content` glob) and imports `@doctiling/chat/styles.css` once (shell, prose, typing dots).
-- **API contract**: doctiling-web `specs/045-tenant-chat-pwa/contracts/chat-api.md`; types in `src/lib/api.ts`.
+- **API contract**: doctiling-workspace `specs/studio/045-tenant-chat-pwa/contracts/chat-api.md`; types in `src/lib/api.ts`.
 - **Gate (BLOCKING)**: `npm run gate`. Never weaken a check to go green.
 - **Agent harness**: `docs/harness/harness.md`; principles in `CONSTITUTION.md`; verified state in `STATUS.md`;
   incidents in `docs/harness/gotchas.md` via `/lesson`. Install the pre-commit once per clone: `npm run hooks:install`.

@@ -1,6 +1,6 @@
 name: release
 
-# Tag vX.Y.Z → the consumer (doctiling-web) pins the HTTPS tarball of that tag.
+# Tag vX.Y.Z → the consumer (doctiling-studio) pins the HTTPS tarball of that tag.
 # There is no image and no registry any more: the release IS the tag, and this
 # workflow only proves it is green and matches package.json `version`.
 on:
@@ -19,13 +19,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # @doctiling/ui is a peer that lives in the private doctiling-web repo
+      # @doctiling/ui is a peer that lives in the private doctiling-studio repo
       # (packages/ui, raw TS). WEB_READ_TOKEN: a PAT with read access to it.
       - uses: actions/checkout@v4
         with:
-          repository: doctiling/doctiling-web
+          repository: doctiling/doctiling-studio
           token: ${{ secrets.WEB_READ_TOKEN }}
-          path: web
+          path: studio
           sparse-checkout: packages/ui
 
       - uses: actions/setup-node@v4
@@ -35,7 +35,7 @@ jobs:
       - run: npm ci
       - run: npm run gate
         env:
-          DOCTILING_UI_DIR: ${{ github.workspace }}/web/packages/ui
+          DOCTILING_UI_DIR: ${{ github.workspace }}/studio/packages/ui
 
       - name: Tag must match package.json version
         run: |
