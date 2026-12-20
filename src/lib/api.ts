@@ -292,7 +292,10 @@ export type ChatRule = { id: string; match: ChatRuleMatch; action: string; messa
 
 export type ChatConfig = {
   version: 1;
-  systemPrompt: string | null;
+  /** Web spec 106: what only the public chat's visitors get, on top of the base prompt. Absent on older servers. */
+  visitorPrompt?: string | null;
+  /** Servers before web spec 106 (0.130): the chat's own prompt. Kept as it came, never edited here. */
+  systemPrompt?: string | null;
   defaultSkillId: string | null;
   /** null = the person's own tools; a list = exactly these. */
   toolIds: string[] | null;

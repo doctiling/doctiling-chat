@@ -117,7 +117,12 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
     setSaving(true);
     setError(null);
     try {
-      await api.setChatSettings(kbId, { ...config, systemPrompt: config.systemPrompt?.trim() ? config.systemPrompt.trim() : null });
+      // Web spec 106: the chat has no prompt of its own any more (the base prompt is in the base menu); the visitors'
+      // instructions are trimmed like any free text. An older server's config goes back as it came.
+      await api.setChatSettings(
+        kbId,
+        'visitorPrompt' in config ? { ...config, visitorPrompt: config.visitorPrompt?.trim() ? config.visitorPrompt.trim() : null } : config,
+      );
       onOpenChange(false);
       push({ message: t('chatSettings.saved') });
     } catch (err) {
@@ -144,18 +149,20 @@ export function ChatSettingsSheet({ kbId, open, onOpenChange }: { kbId: string; 
         )}
         {config && view && (
           <>
-            <label className="grid gap-1.5 text-sm font-medium">
-              {t('chatSettings.prompt')}
-              <span className="text-xs font-normal text-muted-foreground">{t('chatSettings.promptHint')}</span>
-              <textarea
-                value={config.systemPrompt ?? ''}
-                onChange={(e) => patch((c) => ({ ...c, systemPrompt: e.target.value }))}
-                maxLength={CHAT_PROMPT_MAX}
-                rows={5}
-                className={`min-h-[120px] ${field}`}
-                data-testid="chat-settings-prompt"
-              />
-            </label>
+            {'visitorPrompt' in config && (
+              <label className="grid gap-1.5 text-sm font-medium">
+                {t('chatSettings.visitorPrompt')}
+                <span className="text-xs font-normal text-muted-foreground">{t('chatSettings.visitorPromptHint')}</span>
+                <textarea
+                  value={config.visitorPrompt ?? ''}
+                  onChange={(e) => patch((c) => ({ ...c, visitorPrompt: e.target.value }))}
+                  maxLength={CHAT_PROMPT_MAX}
+                  rows={4}
+                  className={`min-h-[100px] ${field}`}
+                  data-testid="chat-settings-visitor-prompt"
+                />
+              </label>
+            )}
 
             {usableSkills.length > 0 && (
               <label className="grid gap-1.5 text-sm font-medium">

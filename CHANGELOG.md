@@ -2,6 +2,14 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.32.0 — instrucciones para visitantes en vez del prompt del chat
+
+Para doctiling-studio 0.130.0 (web spec 106). Con un servidor anterior se comporta como antes, sin el campo nuevo.
+
+- **«Configuración del chat» ya no tiene prompt propio**: el único prompt del agente es el de la base (menú de la base
+  › instrucciones). Studio pasó el texto que tuviera el prompt del chat al final del prompt de la base.
+- **Campo nuevo «Instrucciones para visitantes»**: solo lo recibe el chat público, sumado al prompt de la base.
+
 ## 0.31.0 — aviso de lectura dudosa al convertir
 
 - **Antes de crear un documento, el chat avisa si su lectura puede tener errores** (doctiling-web 0.128.3): dice qué
