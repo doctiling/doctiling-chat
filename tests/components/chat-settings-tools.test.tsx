@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Conversation } from '../../src/screens/Conversation';
 import { json, mockFetch, on, renderApp } from '../helpers/render';
 
-const config = { version: 1, systemPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
+const config = { version: 1, visitorPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
 const tool = (id: string, displayName: string, disabledInBase: boolean) => ({ id, kind: 'webhook', name: id, displayName, description: `${displayName} desc`, enabled: true, access: 'external', disabledInBase });
 const routes = (tools: unknown[]) => [
   { match: on('GET', /\/session$/), respond: () => json({ turns: [], actions: [], pending: null, isRunning: false, access: { role: 'owner', canWrite: true } }) },

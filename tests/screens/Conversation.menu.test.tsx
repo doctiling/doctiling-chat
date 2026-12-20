@@ -68,7 +68,7 @@ describe('Conversation ⋮ menu: manager options', () => {
   });
 
   it('edits the chat settings and saves the whole config', async () => {
-    const config = { version: 1, systemPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
+    const config = { version: 1, visitorPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
     const { calls } = mockFetch(
       routes('owner', [
         { match: on('GET', /\/chat-settings$/), respond: () => json({ config, tools: [], skills: [] }) },
@@ -80,18 +80,40 @@ describe('Conversation ⋮ menu: manager options', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Base options' }));
     await user.click(await screen.findByTestId('menu-chat-settings'));
-    await user.type(await screen.findByTestId('chat-settings-prompt'), 'Sé breve.');
+    await user.type(await screen.findByTestId('chat-settings-visitor-prompt'), '  Ofrece una cita.  ');
     await user.type(screen.getByTestId('chat-settings-rule-value'), 'clave, contraseña');
     await user.click(screen.getByTestId('chat-settings-add-rule'));
     await user.click(screen.getByTestId('chat-settings-save'));
     await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
     const sent = JSON.parse(String(calls.find((c) => c.init.method === 'PUT')!.init.body)).config;
-    expect(sent.systemPrompt).toBe('Sé breve.');
+    expect(sent.visitorPrompt).toBe('Ofrece una cita.');
+    expect(sent).not.toHaveProperty('systemPrompt');
     expect(sent.input.rules).toEqual([expect.objectContaining({ match: { kind: 'terms', terms: ['clave', 'contraseña'] }, action: 'block' })]);
   });
 
+  // Web spec 106: a server before 0.130 still has the chat's own prompt; the sheet neither shows nor edits it.
+  it('with an older server, hides the visitor field and sends its config back as it came', async () => {
+    const config = { version: 1, systemPrompt: 'Viejo', defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
+    const { calls } = mockFetch(
+      routes('owner', [
+        { match: on('GET', /\/chat-settings$/), respond: () => json({ config, tools: [], skills: [] }) },
+        { match: on('PUT', /\/chat-settings$/), respond: () => json({ ok: true }) },
+      ]),
+    );
+    renderApp(<Conversation kbId="kb-pol" kbName="Políticas" />);
+    await screen.findByText(/ask anything about this knowledge base/i);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Base options' }));
+    await user.click(await screen.findByTestId('menu-chat-settings'));
+    await user.click(await screen.findByTestId('chat-settings-save'));
+    expect(screen.queryByTestId('chat-settings-visitor-prompt')).toBeNull();
+    await waitFor(() => expect(calls.some((c) => c.init.method === 'PUT')).toBe(true));
+    const sent = JSON.parse(String(calls.find((c) => c.init.method === 'PUT')!.init.body)).config;
+    expect(sent).toEqual(config);
+  });
+
   it('shows the server reason when a save is refused', async () => {
-    const config = { version: 1, systemPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
+    const config = { version: 1, visitorPrompt: null, defaultSkillId: null, toolIds: null, input: { maxLength: null, rules: [] }, output: { rules: [], auditMissingCitations: false } };
     mockFetch(
       routes('owner', [
         { match: on('GET', /\/chat-settings$/), respond: () => json({ config, tools: [], skills: [] }) },
