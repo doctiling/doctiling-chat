@@ -52,6 +52,22 @@ describe('public chat mode', () => {
     expect(screen.getByText('¿Cuándo es?')).toBeInTheDocument();
   });
 
+  it('draws a document image through the chat link, never through the session', async () => {
+    mockFetch([
+      { match: on('GET', BASE), respond: () => json({ name: 'Tech Day' }) },
+      {
+        match: on('POST', `${BASE}/agent`),
+        respond: () => ndjson([{ status: 'Streaming', role: 'agent', analysisChunk: '![Moto](/api/table-images/img-1?size=full)' }, { status: 'Done', role: 'agent' }]),
+      },
+    ]);
+    const user = userEvent.setup();
+    renderPublic();
+    await screen.findByTestId('read-only-badge');
+    await user.type(screen.getByRole('textbox'), 'foto');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByRole('img', { name: 'Moto' })).toHaveAttribute('src', expect.stringMatching(new RegExp(`${BASE}/images/img-1\\?size=full$`)));
+  });
+
   it('[TS-030] a refused question explains why and is not kept', async () => {
     mockFetch([
       { match: on('GET', BASE), respond: () => json({ name: 'Tech Day' }) },

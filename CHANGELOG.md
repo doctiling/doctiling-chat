@@ -2,6 +2,15 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.33.0 — imágenes de los documentos en las respuestas
+
+Con doctiling-studio 0.134.0 o superior, también en el chat público.
+
+- **Una respuesta muestra las imágenes de los documentos que cita**; antes salía su código Markdown. El chat público
+  las lee por su propio enlace, sin sesión.
+- Una imagen alojada en otro sitio queda como enlace: no se carga sola. Si una imagen no se puede leer, queda su
+  descripción.
+
 ## 0.32.0 — instrucciones para visitantes en vez del prompt del chat
 
 Para doctiling-studio 0.130.0 (web spec 106). Con un servidor anterior se comporta como antes, sin el campo nuevo.

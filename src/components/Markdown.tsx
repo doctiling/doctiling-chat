@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { classifyReference, ReferenceChip, ReferenceGroup, type Reference } from '@doctiling/ui/molecules/reference-chip';
 import { parseMarkdown, type Block, type Inline } from '../lib/markdown';
+import { AnswerImage } from './AnswerImage';
 import { useRenderCode, type RenderCode } from '../lib/render-code';
 import { useOptionalLanguage } from '../i18n/use-language';
 
@@ -111,6 +112,8 @@ function renderNode(n: Inline, idx: number, ctx: Ctx): React.ReactNode {
       return <code key={idx}>{n.value}</code>;
     case 'link':
       return renderLink(n, idx, ctx);
+    case 'image':
+      return <AnswerImage key={`${idx}-${n.src}`} src={n.src} alt={n.value} />;
   }
 }
 

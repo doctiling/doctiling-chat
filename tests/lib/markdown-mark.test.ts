@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { parseInline, type Inline } from '../../src/lib/markdown';
 
 const text = (nodes: Inline[]): string =>
-  nodes.map((n) => (n.type === 'text' || n.type === 'code' ? n.value : text(n.children))).join('');
+  nodes.map((n) => (n.type === 'text' || n.type === 'code' || n.type === 'image' ? n.value : text(n.children))).join('');
 
 describe('==highlight== in chat replies (web spec 059 FR-019)', () => {
   it('TS-1053: ==simple== is a mark, with no visible ==', () => {
