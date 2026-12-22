@@ -9,7 +9,8 @@ export type Inline =
   | { type: 'em'; children: Inline[] }
   | { type: 'mark'; children: Inline[] }
   | { type: 'code'; value: string }
-  | { type: 'link'; href: string; children: Inline[] };
+  | { type: 'link'; href: string; children: Inline[] }
+  | { type: 'image'; src: string; value: string };
 
 export type Block =
   | { type: 'heading'; level: 1 | 2 | 3; children: Inline[] }
@@ -21,7 +22,7 @@ export type Block =
 
 // `==x==` first, so a highlight that wraps bold or a link stays one mark; the non-space
 // lookarounds keep `a == b` (equality) as text, like the studio's renderer (web spec 059).
-const INLINE_TOKEN = /(==(?=\S)(?:(?!==).)+?(?<=\S)==|\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|_[^_]+_|\*[^*]+\*)/;
+const INLINE_TOKEN = /(==(?=\S)(?:(?!==).)+?(?<=\S)==|\*\*[^*]+\*\*|`[^`]+`|!\[[^\]]*\]\([^)\s]+\)|\[[^\]]+\]\([^)\s]+\)|_[^_]+_|\*[^*]+\*)/;
 
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = [];
@@ -33,6 +34,10 @@ export function parseInline(text: string): Inline[] {
       out.push({ type: 'strong', children: parseInline(part.slice(2, -2)) });
     } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       out.push({ type: 'code', value: part.slice(1, -1) });
+    } else if (part.startsWith('![')) {
+      const m = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(part);
+      if (m) out.push({ type: 'image', src: m[2] ?? '', value: m[1] ?? '' });
+      else out.push({ type: 'text', value: part });
     } else if (part.startsWith('[')) {
       const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
       if (m) out.push({ type: 'link', href: m[2] ?? '', children: parseInline(m[1] ?? '') });

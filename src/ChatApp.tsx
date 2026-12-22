@@ -10,6 +10,7 @@ import { ToastProvider } from './components/Toast';
 import { UpdateToast } from './components/UpdateToast';
 import type { Language } from './i18n';
 import { LanguageProvider, readLocaleCookie, writeLocaleCookie } from './i18n/use-language';
+import { ImageRouteProvider, publicImageRoute } from './lib/answer-image';
 import { createChatApi } from './lib/api';
 import { createPublicChatApi } from './lib/public-api';
 import { createPublicHistory } from './lib/public-history';
@@ -241,7 +242,9 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
           <SpeechProvider language={language}>
             <ToastProvider>
               {publicSlug ? (
-                <PublicShell basePath={base} slug={publicSlug} />
+                <ImageRouteProvider value={publicImageRoute(publicSlug, apiBase)}>
+                  <PublicShell basePath={base} slug={publicSlug} />
+                </ImageRouteProvider>
               ) : disabled ? (
                 <NotEnabled />
               ) : (

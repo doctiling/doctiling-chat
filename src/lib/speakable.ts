@@ -11,7 +11,7 @@ function withoutCitations(markdown: string): string {
 
 function inlineText(nodes: Inline[]): string {
   return nodes
-    .map((n) => (n.type === 'text' || n.type === 'code' ? n.value : inlineText(n.children)))
+    .map((n) => (n.type === 'text' || n.type === 'code' || n.type === 'image' ? n.value : inlineText(n.children)))
     .join('');
 }
 
