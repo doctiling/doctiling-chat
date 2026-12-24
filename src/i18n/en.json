@@ -203,6 +203,17 @@
     "listenStop": "Stop reading",
     "blockLink": "block {n}",
     "rowLink": "row {n}",
+    "report": {
+      "open": "Report",
+      "title": "What is wrong with this answer?",
+      "harmful": "It is offensive or harmful",
+      "wrong": "It has wrong information",
+      "cancel": "Cancel",
+      "hint": "The text of the answer is sent to the owner of the base; if the base is yours, to whoever manages Doctiling here. It does not say who reported it.",
+      "sent": "Thank you, we received your report.",
+      "failed": "The report could not be sent. Try again.",
+      "limited": "You have sent many reports. Try again later."
+    },
     "interrupted": "The connection dropped and this answer is incomplete. Send the question again.",
     "noAnswer": "The agent did not get to write an answer.",
     "openDocument": "Open: {title}",

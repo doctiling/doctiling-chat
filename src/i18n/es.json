@@ -203,6 +203,17 @@
     "listenStop": "Detener lectura",
     "blockLink": "bloque {n}",
     "rowLink": "fila {n}",
+    "report": {
+      "open": "Reportar",
+      "title": "¿Qué pasa con esta respuesta?",
+      "harmful": "Es ofensiva o dañina",
+      "wrong": "Tiene información equivocada",
+      "cancel": "Cancelar",
+      "hint": "Se envía el texto de la respuesta a quien es dueño de la base; si la base es tuya, a quien administra Doctiling aquí. No se dice quién la reportó.",
+      "sent": "Gracias, recibimos tu reporte.",
+      "failed": "No se pudo enviar el reporte. Inténtalo de nuevo.",
+      "limited": "Enviaste muchos reportes. Inténtalo más tarde."
+    },
     "interrupted": "Se cortó la conexión y esta respuesta quedó incompleta. Vuelve a enviar la pregunta.",
     "noAnswer": "El agente no llegó a escribir una respuesta.",
     "openDocument": "Abierto: {title}",

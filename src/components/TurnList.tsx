@@ -2,9 +2,10 @@ import * as React from 'react';
 import { ActivityLine } from './ActivityLine';
 import { ListenControls } from './ListenControls';
 import { Markdown } from './Markdown';
+import { ReportAnswer } from './ReportAnswer';
 import { useLanguage } from '../i18n/use-language';
 import { groupDocumentReads } from '../lib/activity';
-import type { Activity, ActivitySource, Turn } from '../lib/api';
+import type { Activity, ActivitySource, ReportReason, Turn } from '../lib/api';
 import { citedDocumentIds, linkifyDocCitations } from '../lib/citations';
 import { splitFollowups } from '../lib/followups';
 import { speakableText } from '../lib/speakable';
@@ -30,6 +31,8 @@ type Props = {
   footerFor?: (turn: Turn) => React.ReactNode;
   /** The title of a document of the base, for a source the answer cites without having read it in this turn. */
   titleFor?: (docId: string) => string | undefined;
+  /** Reports an answer as harmful or wrong; without it the answers offer no report. */
+  onReport?: (answer: string, reason: ReportReason) => Promise<void>;
 };
 
 /** The documents a turn read, once each, in the order read. */
@@ -84,6 +87,7 @@ function Bubble({
   onPickFollowup,
   footer,
   titleFor,
+  onReport,
 }: {
   turn: Turn;
   hrefFor: Props['hrefFor'];
@@ -91,6 +95,7 @@ function Bubble({
   onPickFollowup?: (q: string) => void;
   footer?: React.ReactNode;
   titleFor?: Props['titleFor'];
+  onReport?: Props['onReport'];
 }) {
   const { t } = useLanguage();
   const isUser = turn.role === 'user';
@@ -168,7 +173,12 @@ function Bubble({
         </div>
       )}
       {!isUser && footer}
-      {!isUser && <ListenControls id={turn.id} text={speakable} />}
+      {!isUser && (
+        <div className="flex flex-wrap items-center gap-1 empty:hidden">
+          <ListenControls id={turn.id} text={speakable} />
+          {onReport && split.text.trim() && <ReportAnswer onReport={(reason) => onReport(split.text, reason)} />}
+        </div>
+      )}
       {isUser && turn.references && turn.references.length > 0 && (
         <ul className="flex max-w-[85%] flex-wrap justify-end gap-1 px-1" data-testid="turn-refs" aria-label={t('mentions.references')}>
           {turn.references.map((r) => (
@@ -211,7 +221,7 @@ function useReadNewReplies(turns: Turn[]) {
   }, [lastAgent, speech]);
 }
 
-export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor, titleFor }: Props) {
+export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor, titleFor, onReport }: Props) {
   const { t } = useLanguage();
   useReadNewReplies(turns);
   const liveRendered = React.useMemo(
@@ -236,6 +246,7 @@ export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFoll
           onPickFollowup={!live && i === turns.length - 1 ? onPickFollowup : undefined}
           footer={footerFor?.(turn)}
           titleFor={titleFor}
+          onReport={onReport}
         />
       ))}
       {live && (

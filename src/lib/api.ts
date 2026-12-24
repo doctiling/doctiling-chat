@@ -32,6 +32,10 @@ export function codeFromStatus(status: number): string {
   return 'unknown';
 }
 
+export type ReportReason = 'harmful' | 'wrong';
+/** The server refuses a longer one. */
+const MAX_REPORTED = 20_000;
+
 export type ChatApiConfig = {
   /** Prefix of the API, '' for the same origin (default) or an origin in tests. */
   apiBase?: string;
@@ -383,6 +387,8 @@ export type ChatApi = {
   documents: (kbId: string) => Promise<{ items: DocumentListItem[] }>;
   /** NDJSON stream; the caller iterates with readNdjson and aborts with the signal. */
   agent: (kbId: string, body: AgentBody, signal: AbortSignal) => Promise<Response>;
+  /** Tells whoever answers for the base that an answer is harmful or wrong. Absent in the public chat. */
+  reportAnswer?: (kbId: string, report: { reason: ReportReason; answer: string }) => Promise<void>;
   /** Keep or undo what one agent turn changed (web spec 086 extension). Absent in the public chat. */
   turnChanges?: (kbId: string, turnId: string, action: 'keep' | 'undo') => Promise<TurnChangeResult>;
   createDocument: (kbId: string, input: NewDocumentInput) => Promise<DocumentListItem>;
@@ -509,6 +515,9 @@ export function createChatApi({ apiBase = '', signInHref, onDisabled, navigateTo
     document: (kbId, docId) => apiJson<DocumentView>(`${kb(kbId)}/documents/${encodeURIComponent(docId)}`),
     documents: (kbId) => apiJson<{ items: DocumentListItem[] }>(`${kb(kbId)}/documents`),
     agent: (kbId, body, signal) => apiFetch(`${kb(kbId)}/agent`, { method: 'POST', body: JSON.stringify(body), signal }),
+    reportAnswer: async (kbId, { reason, answer }) => {
+      await apiJson<unknown>(`${kb(kbId)}/answer-reports`, { method: 'POST', body: JSON.stringify({ reason, answer: answer.slice(0, MAX_REPORTED) }) });
+    },
     turnChanges: (kbId, turnId, action) =>
       apiJson<TurnChangeResult>(`${kb(kbId)}/session/changes/${encodeURIComponent(turnId)}`, { method: 'POST', body: JSON.stringify({ action }) }),
     createDocument: async (kbId, input) =>

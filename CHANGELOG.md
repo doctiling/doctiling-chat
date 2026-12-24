@@ -2,6 +2,14 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.34.0 — reportar una respuesta
+
+Con doctiling-studio 0.138.0 o superior. El chat público todavía no lo ofrece.
+
+- **«Reportar» bajo cada respuesta del agente**: la persona dice si es ofensiva o si tiene información equivocada, sin salir
+  del chat. Lo recibe quien es dueño de la base o, si la base es propia, quien administra Doctiling. Google Play lo exige
+  para la app móvil, que ahora muestra este chat.
+
 ## 0.33.0 — imágenes de los documentos en las respuestas
 
 Con doctiling-studio 0.134.0 o superior, también en el chat público.
