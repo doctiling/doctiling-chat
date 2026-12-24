@@ -4,7 +4,8 @@ Printed by the `SessionStart` hook. **Only what a command verified goes here**; 
 under "Known debt". The harness self-test fails if the commit cited below is more than 25 commits
 behind HEAD.
 
-- **Last full gate:** 2026-10-13, branch `feat/054-chat-create-documents` (working tree, v0.6.0)
+- **Last full gate:** 2026-12-24, branch `feat/report-answer` (working tree, v0.34.0) — GREEN (`npm run gate`, 427 tests, 66 files)
+- **Previous full gate:** 2026-10-13, branch `feat/054-chat-create-documents` (working tree, v0.6.0)
 - **Verdict:** GREEN (`npm run gate`, 9/9 signals, 50 s: harness self-test · docs link-check · convention lint · harness cost
   · link @doctiling/ui · white-label guard · lint · typecheck · tests — 142 tests, 24 files)
 

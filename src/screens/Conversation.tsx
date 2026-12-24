@@ -489,6 +489,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             hrefFor={hrefFor}
             titleFor={titleFor}
             onOpenDoc={openDoc}
+            onReport={api.reportAnswer ? (answer, reason) => api.reportAnswer!(kbId, { answer, reason }) : undefined}
             onPickFollowup={(q) => setPrefill({ text: q, nonce: Date.now() })}
             footerFor={(turn) => {
               const change = !publicMode && api.turnChanges ? changes.get(turn.id) : undefined;
