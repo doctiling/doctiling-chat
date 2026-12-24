@@ -8,6 +8,7 @@ import { hasKey } from '../i18n';
 import { useLanguage } from '../i18n/use-language';
 import type { NotificationLinkView, NotificationView } from '../lib/api';
 import { useChat } from '../lib/chat-context';
+import { isDoctilingApp } from '../lib/install';
 import { disablePush, enablePush, pushIsOn, shouldOfferPush } from '../lib/push';
 import { usePersonalRealtime } from '../lib/realtime';
 import { navigate } from '../lib/router';
@@ -19,7 +20,9 @@ const AGENT_ALERT = 'agent.alert';
 
 function primaryLink(n: NotificationView): NotificationLinkView | undefined {
   if (n.kind === AGENT_ALERT) return n.links[0];
-  return n.links.find((l) => l.kind === 'document' && !l.gone) ?? n.links.find((l) => l.kind !== 'document') ?? n.links[0];
+  const link = n.links.find((l) => l.kind === 'document' && !l.gone) ?? n.links.find((l) => l.kind !== 'document') ?? n.links[0];
+  // `settings` leads to the plans, which the app stores do not let the mobile app open: no button that does nothing.
+  return link?.kind === 'settings' && isDoctilingApp() ? undefined : link;
 }
 
 export function InboxButton({ className = '' }: { className?: string }) {

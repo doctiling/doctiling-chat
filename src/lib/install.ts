@@ -12,6 +12,11 @@ export function isStandalone(): boolean {
   }
 }
 
+/** The Doctiling mobile app, which shows this chat in a web view and names itself in the user agent. */
+export function isDoctilingApp(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return /^DoctilingApp\//.test(ua);
+}
+
 export function isIos(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
   // iPadOS reports a Mac; a real Mac has no touch points (desktop Chrome on macOS: 0, an iPad: 5).
   return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
