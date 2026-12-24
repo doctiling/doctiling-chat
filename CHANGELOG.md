@@ -2,6 +2,11 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.34.1 — el aviso de crédito dentro de la app
+
+- **El aviso de crédito agotado ya no muestra «Abrir» dentro de la app móvil**: el botón lleva a los planes, que las tiendas no
+  dejan abrir ahí, así que no hacía nada. En el navegador sigue igual.
+
 ## 0.34.0 — reportar una respuesta
 
 Con doctiling-studio 0.138.0 o superior. El chat público todavía no lo ofrece.

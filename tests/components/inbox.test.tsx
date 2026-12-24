@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 afterEach(() => resetRealtime());
 
-function routes(items = [alert, job]) {
+function routes(items: { read: boolean }[] = [alert, job]) {
   return mockFetch([
     { match: on('GET', '/api/chat/me/notifications'), respond: () => json({ items, unread: items.filter((n) => !n.read).length }) },
     { match: on('POST', '/api/chat/me/notifications'), respond: () => json({ unread: 0 }) },
@@ -69,6 +69,30 @@ describe('InboxButton (web spec 095)', () => {
     expect(screen.getByText('Acme and Beta expire on Friday.')).toBeInTheDocument();
     expect(screen.getByText('Weekly digest finished')).toBeInTheDocument();
     expect(screen.getAllByTestId('inbox-item')).toHaveLength(2);
+  });
+
+  it('a credit notice offers its button in the browser, and not inside the mobile app, where plans do not open', async () => {
+    const credit = {
+      ...job,
+      id: 'c1',
+      kind: 'limit.reached',
+      titleKey: 'notifications.limits.aiCreditReached',
+      params: {},
+      links: [{ kind: 'settings', id: 'plan' }],
+    };
+    routes([credit]);
+    const browser = renderApp(<InboxButton />);
+    fireEvent.click(screen.getByTestId('inbox-open'));
+    expect(await screen.findByTestId('inbox-item-action')).toBeInTheDocument();
+    browser.unmount();
+
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('DoctilingApp/0.6.0');
+    routes([credit]);
+    renderApp(<InboxButton />);
+    fireEvent.click(screen.getByTestId('inbox-open'));
+    expect(await screen.findByTestId('inbox-item')).toBeInTheDocument();
+    expect(screen.queryByTestId('inbox-item-action')).toBeNull();
+    ua.mockRestore();
   });
 
   it('the action marks it read and opens the document in the chat', async () => {
