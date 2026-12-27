@@ -6,11 +6,17 @@ import { ReportAnswer } from './ReportAnswer';
 import { useLanguage } from '../i18n/use-language';
 import { groupDocumentReads } from '../lib/activity';
 import type { Activity, ActivitySource, ReportReason, Turn } from '../lib/api';
-import { citedDocumentIds, linkifyDocCitations } from '../lib/citations';
+import { linkifyDocCitations } from '../lib/citations';
 import { splitFollowups } from '../lib/followups';
+import type { ReplyQuote } from '../lib/reply';
+import { useNativeLook } from '../lib/install';
 import { speakableText } from '../lib/speakable';
 import { useSpeech } from '../lib/speech';
 import { getPrefs } from '../lib/storage';
+import { splitSources, turnSources, withCitedSources } from '../lib/turn-sources';
+import { NativeTurnList } from './native/NativeTurnList';
+
+export { splitSources, turnSources, withCitedSources };
 
 export type LiveState = {
   /** text streamed so far for the agent turn in progress */
@@ -19,7 +25,7 @@ export type LiveState = {
   thinking: boolean;
 };
 
-type Props = {
+export type TurnListProps = {
   turns: Turn[];
   live: LiveState | null;
   hrefFor: (docId: string) => string;
@@ -33,42 +39,11 @@ type Props = {
   titleFor?: (docId: string) => string | undefined;
   /** Reports an answer as harmful or wrong; without it the answers offer no report. */
   onReport?: (answer: string, reason: ReportReason) => Promise<void>;
+  /** Mobile app only: answering one turn (the quote bar over the composer). */
+  onReply?: (quote: ReplyQuote) => void;
 };
 
-/** The documents a turn read, once each, in the order read. */
-export function turnSources(activity: Activity[] | undefined): ActivitySource[] {
-  const byId = new Map<string, ActivitySource>();
-  for (const step of activity ?? []) for (const src of step.sources ?? []) if (!byId.has(src.id)) byId.set(src.id, src);
-  return [...byId.values()];
-}
-
-/**
- * QA 2026-12-07 (owner decision): an answer built on what an earlier turn read cites documents this turn never
- * opened, and showed no "Sources" chips. The cited documents that the base knows join the sources, in citation order.
- */
-export function withCitedSources(text: string, read: ActivitySource[], titleFor?: (id: string) => string | undefined): ActivitySource[] {
-  if (!titleFor) return read;
-  const known = new Set(read.map((s) => s.id));
-  const extra: ActivitySource[] = [];
-  for (const id of citedDocumentIds(text)) {
-    if (known.has(id)) continue;
-    const title = titleFor(id);
-    if (!title) continue;
-    known.add(id);
-    extra.push({ id, title });
-  }
-  return extra.length ? [...read, ...extra] : read;
-}
-
-/** doctiling-web spec 082 US5 (FR-014): what the answer cites, and the rest it only read. No citation → all are sources. */
-export function splitSources(text: string, sources: ActivitySource[]): { cited: ActivitySource[]; consulted: ActivitySource[] } {
-  const ids = new Set(citedDocumentIds(text));
-  const cited = sources.filter((s) => ids.has(s.id));
-  if (cited.length === 0) return { cited: sources, consulted: [] };
-  return { cited, consulted: sources.filter((s) => !ids.has(s.id)) };
-}
-
-function SourceChip({ src, hrefFor, onOpenDoc }: { src: ActivitySource; hrefFor: Props['hrefFor']; onOpenDoc: Props['onOpenDoc'] }) {
+function SourceChip({ src, hrefFor, onOpenDoc }: { src: ActivitySource; hrefFor: TurnListProps['hrefFor']; onOpenDoc: TurnListProps['onOpenDoc'] }) {
   return (
     <button
       type="button"
@@ -90,12 +65,12 @@ function Bubble({
   onReport,
 }: {
   turn: Turn;
-  hrefFor: Props['hrefFor'];
-  onOpenDoc: Props['onOpenDoc'];
+  hrefFor: TurnListProps['hrefFor'];
+  onOpenDoc: TurnListProps['onOpenDoc'];
   onPickFollowup?: (q: string) => void;
   footer?: React.ReactNode;
-  titleFor?: Props['titleFor'];
-  onReport?: Props['onReport'];
+  titleFor?: TurnListProps['titleFor'];
+  onReport?: TurnListProps['onReport'];
 }) {
   const { t } = useLanguage();
   const isUser = turn.role === 'user';
@@ -221,9 +196,14 @@ function useReadNewReplies(turns: Turn[]) {
   }, [lastAgent, speech]);
 }
 
-export function TurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor, titleFor, onReport }: Props) {
+export function TurnList(props: TurnListProps) {
+  const native = useNativeLook();
+  useReadNewReplies(props.turns);
+  return native ? <NativeTurnList {...props} /> : <WebTurnList {...props} />;
+}
+
+function WebTurnList({ turns, live, hrefFor, onOpenDoc, children, onPickFollowup, footerFor, titleFor, onReport }: TurnListProps) {
   const { t } = useLanguage();
-  useReadNewReplies(turns);
   const liveRendered = React.useMemo(
     () =>
       live

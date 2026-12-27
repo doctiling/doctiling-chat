@@ -12,9 +12,23 @@ export function isStandalone(): boolean {
   }
 }
 
-/** The Doctiling mobile app, which shows this chat in a web view and names itself in the user agent. */
+/**
+ * The Doctiling mobile app, which shows this chat in a web view. The web view appends the app's name to its own
+ * user agent ("Mozilla/5.0 (…) DoctilingApp/0.6.1"): it is never at the start.
+ */
 export function isDoctilingApp(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
-  return /^DoctilingApp\//.test(ua);
+  return /(^|\s)DoctilingApp\//.test(ua);
+}
+
+const subscribeNever = () => () => {};
+
+/** True inside the mobile app, where the chat draws itself like the app's own screens. False while hydrating. */
+export function useNativeLook(): boolean {
+  return React.useSyncExternalStore(
+    subscribeNever,
+    () => isDoctilingApp(),
+    () => false,
+  );
 }
 
 export function isIos(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {

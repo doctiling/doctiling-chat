@@ -232,7 +232,33 @@
     },
     "expired": "Tu conversación anterior venció por falta de uso y se borró. Empezamos una nueva.",
     "long": "Esta conversación ya es larga: una nueva da respuestas más precisas.",
-    "startNew": "Empezar una nueva"
+    "startNew": "Empezar una nueva",
+    "copy": "Copiar",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "No se pudo copiar.",
+    "reply": "Responder",
+    "replyCancel": "Cancelar respuesta",
+    "more": "Ver más",
+    "less": "Ver menos",
+    "sourcesShow": "Fuentes ({count})",
+    "sourcesHide": "Ocultar fuentes",
+    "today": "Hoy",
+    "workingLong": "Sigue trabajando. Un cambio largo puede tardar un par de minutos.",
+    "starters": {
+      "heading": "¿Qué quieres saber?",
+      "body": "Responde con sus palabras e indica las fuentes que usó.",
+      "about": "¿De qué trata esta base?",
+      "topics": "¿Cuáles son sus temas principales?",
+      "begin": "¿Por dónde me conviene empezar?"
+    },
+    "nativePlaceholder": "Pregunta lo que quieras…",
+    "options": {
+      "title": "Opciones",
+      "documentHint": "Genera, convierte o empieza uno en blanco.",
+      "mention": "Enfocar en un documento",
+      "mentionHint": "La respuesta se centra en los documentos que elijas.",
+      "clearHint": "Borra los mensajes de esta conversación."
+    }
   },
   "sourceSheet": {
     "empty": "Este documento todavía no tiene contenido.",
@@ -534,7 +560,17 @@
         }
       }
     },
-    "yourBases": "Tus bases"
+    "yourBases": "Tus bases",
+    "greeting": {
+      "morning": "Buenos días",
+      "afternoon": "Buenas tardes",
+      "evening": "Buenas noches"
+    },
+    "all": "Todas",
+    "searchNative": "Buscar bases y documentos",
+    "clearSearch": "Borrar búsqueda",
+    "askBase": "Preguntar a «{name}»",
+    "more": "Opciones de {name}"
   },
   "systemPrompt": {
     "title": "Instrucciones del agente",
@@ -870,7 +906,11 @@
       "name": "Nombre",
       "prompt": "Instrucciones",
       "schedule": "Horario",
-      "kinds": { "daily": "Todos los días", "weekly": "Una vez por semana", "every_hours": "Cada cierto número de horas" },
+      "kinds": {
+        "daily": "Todos los días",
+        "weekly": "Una vez por semana",
+        "every_hours": "Cada cierto número de horas"
+      },
       "time": "Hora",
       "weekday": "Día",
       "hours": "Cada (horas)",
@@ -881,7 +921,15 @@
       "loadFailed": "No se pudo abrir el trabajo.",
       "invalid": "No se guardó: el horario o las instrucciones no cumplen la política de trabajos de la base."
     },
-    "weekdays": ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    "weekdays": [
+      "domingo",
+      "lunes",
+      "martes",
+      "miércoles",
+      "jueves",
+      "viernes",
+      "sábado"
+    ],
     "title": "Trabajos programados",
     "description": "Lo que el agente de esta base hace solo, con su horario.",
     "empty": "Esta base no tiene trabajos programados. Pídele al agente uno, por ejemplo: «cada lunes a las 8 resume lo nuevo».",

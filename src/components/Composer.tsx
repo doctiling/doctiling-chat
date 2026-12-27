@@ -5,7 +5,9 @@ import { IconButton } from './IconButton';
 import { useLanguage } from '../i18n/use-language';
 import { MAX_REFERENCES, type DocumentListItem } from '../lib/api';
 import { filterDocuments, mentionAt } from '../lib/documents';
+import { useNativeLook } from '../lib/install';
 import { useIsDesktop } from '../lib/media';
+import type { ReplyQuote } from '../lib/reply';
 
 type Props = {
   /** The question and the ids of the documents pointed at with `@` (empty when none). */
@@ -20,10 +22,18 @@ type Props = {
   /** The base's readable documents for the `@` picker; undefined while they load (the picker says so). */
   documents?: DocumentListItem[] | null;
   /** A control at the start of the box (spec 054: "New document"). */
-  leading?: React.ReactNode;
+  leading?: React.ReactNode | ((composer: { mention: () => void }) => React.ReactNode);
+  /** Mobile app: the turn being answered, shown over the box until it is sent or dropped. */
+  reply?: ReplyQuote | null;
+  onCancelReply?: () => void;
 };
 
 const PICKER_SIZE = 8;
+
+/** The mobile app's send button: a 36 px disc in the middle of a 44 px target. */
+function SendDisc({ children }: { children: React.ReactNode }) {
+  return <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-foreground">{children}</span>;
+}
 
 // FR-022: pinned above the keyboard. The shell height follows visualViewport
 // (see useVisualViewportHeight in app.tsx) and the safe-area inset keeps the
@@ -34,8 +44,9 @@ const PICKER_SIZE = 8;
 // `@` opens a picker over the base's documents; a choice becomes a chip above
 // the box and the `@…` text leaves the question. Chips travel as
 // `referencedDocumentIds`, never inside the query text.
-export function Composer({ onSend, onStop, running, disabled = false, hint, placeholder, prefill, documents, leading }: Props) {
+export function Composer({ onSend, onStop, running, disabled = false, hint, placeholder, prefill, documents, leading, reply, onCancelReply }: Props) {
   const { t } = useLanguage();
+  const native = useNativeLook();
   const desktop = useIsDesktop();
   const [value, setValue] = React.useState('');
   const [chips, setChips] = React.useState<DocumentListItem[]>([]);
@@ -50,6 +61,9 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
     if (prefill.references?.length) setChips(prefill.references.slice(0, MAX_REFERENCES));
     ref.current?.focus();
   }, [prefill]);
+  React.useEffect(() => {
+    if (reply) ref.current?.focus();
+  }, [reply]);
   const sending = React.useRef(false);
 
   const send = () => {
@@ -72,8 +86,8 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
     const el = ref.current;
     if (!el) return;
     el.style.height = '0px';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [value]);
+    el.style.height = `${Math.min(el.scrollHeight, native ? 132 : 160)}px`;
+  }, [value, native]);
 
   // Send and Stop occupy the same spot: a second tap of a double tap must not land on
   // Stop and abort the run it just started. Distinct keys give each its own DOM node and
@@ -100,6 +114,17 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
   }, [mention?.query, candidates.length]);
 
   const updateMention = (text: string, caret: number) => setMention(mentionAt(text, caret));
+
+  /** Opens the picker without typing: the `@` goes at the end of what is written. */
+  const startMention = () => {
+    const text = `${value}${value && !/\s$/.test(value) ? ' ' : ''}@`;
+    setValue(text);
+    updateMention(text, text.length);
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    window.setTimeout(() => el.setSelectionRange(text.length, text.length), 0);
+  };
 
   const pick = (doc: DocumentListItem) => {
     if (mention) {
@@ -164,7 +189,7 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
   return (
     <form
       data-tour="composer"
-      className="safe-bottom border-t border-border bg-background px-3 pt-2"
+      className={native ? 'bg-background px-4 pb-2 pt-1' : 'safe-bottom border-t border-border bg-background px-3 pt-2'}
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -224,8 +249,19 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
           ))}
         </div>
       )}
-      <div className="flex items-end gap-2 rounded-2xl border border-input bg-card px-3 py-1.5">
-        {leading}
+      {reply && (
+        <div className="mb-2 flex items-center rounded-2xl border-l-[3px] border-accent bg-card pl-4" data-testid="reply-bar">
+          <div className="min-w-0 flex-1 py-2">
+            <p className="text-[11px] font-medium text-accent">{t(reply.role === 'user' ? 'conversation.you' : 'conversation.agent')}</p>
+            <p className="line-clamp-2 text-sm text-muted-foreground">{reply.text}</p>
+          </div>
+          <IconButton label={t('conversation.replyCancel')} tooltip={false} onClick={onCancelReply}>
+            <X strokeWidth={2} />
+          </IconButton>
+        </div>
+      )}
+      <div className={native ? 'native-line flex items-end gap-1 rounded-full bg-muted p-1' : 'flex items-end gap-2 rounded-2xl border border-input bg-card px-3 py-1.5'}>
+        {typeof leading === 'function' ? leading({ mention: startMention }) : leading}
         <textarea
           ref={ref}
           value={value}
@@ -243,22 +279,38 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
           aria-activedescendant={pickerOpen && candidates[active] ? optionId(active) : undefined}
           aria-label={placeholder ?? t('conversation.placeholder')}
           placeholder={placeholder ?? t('conversation.placeholder')}
-          className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent py-2.5 text-base leading-6 text-card-foreground placeholder:truncate placeholder:text-muted-foreground focus:outline-none"
+          className={`min-h-[44px] flex-1 resize-none bg-transparent text-base placeholder:truncate placeholder:text-muted-foreground focus:outline-none ${
+            native ? 'max-h-[132px] px-1 py-[11px] leading-[22px] text-foreground' : 'max-h-40 py-2.5 leading-6 text-card-foreground'
+          }`}
         />
         {running ? (
-          <IconButton key="stop" label={t('conversation.stop')} variant="destructive" tooltipSide="top" onClick={stop}>
-            <Square className="h-5 w-5" strokeWidth={2} fill="currentColor" />
+          <IconButton key="stop" label={t('conversation.stop')} variant={native ? 'ghost' : 'destructive'} tooltip={!native} tooltipSide="top" onClick={stop}>
+            {native ? (
+              <SendDisc>
+                <Square className="!h-3 !w-3" strokeWidth={2} fill="currentColor" />
+              </SendDisc>
+            ) : (
+              <Square className="h-5 w-5" strokeWidth={2} fill="currentColor" />
+            )}
           </IconButton>
         ) : (
           <IconButton
             key="send"
             label={t('conversation.send')}
-            variant="primary"
+            variant={native ? 'ghost' : 'primary'}
+            tooltip={!native}
             tooltipSide="top"
             type="submit"
             disabled={disabled || !value.trim()}
+            className={native ? 'disabled:opacity-35' : ''}
           >
-            <ArrowUp className="h-5 w-5" strokeWidth={2} />
+            {native ? (
+              <SendDisc>
+                <ArrowUp strokeWidth={2.2} />
+              </SendDisc>
+            ) : (
+              <ArrowUp className="h-5 w-5" strokeWidth={2} />
+            )}
           </IconButton>
         )}
       </div>
@@ -267,7 +319,7 @@ export function Composer({ onSend, onStop, running, disabled = false, hint, plac
           {t('mentions.limit', { max: MAX_REFERENCES })}
         </p>
       )}
-      {(hint || desktop) && (
+      {!native && (hint || desktop) && (
         <p className="mt-1 px-1 text-center text-[11px] text-muted-foreground">
           {desktop && <span className="mr-2">{t('desktop.enterHint')}</span>}
           {hint}

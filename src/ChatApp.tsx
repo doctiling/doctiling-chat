@@ -16,6 +16,7 @@ import { createPublicChatApi } from './lib/public-api';
 import { createPublicHistory } from './lib/public-history';
 import { PublicShell } from './screens/PublicShell';
 import { ChatProvider, type ChatContextValue } from './lib/chat-context';
+import { useNativeLook } from './lib/install';
 import { useIsDesktop } from './lib/media';
 import { RenderCodeProvider, type RenderCode } from './lib/render-code';
 import { RenderEditorProvider, type RenderEditor } from './lib/render-editor';
@@ -230,6 +231,14 @@ export function ChatApp({ basePath, locale, apiBase = '', signInHref, studioHref
     applyTheme();
     return watchSystemTheme();
   }, []);
+  // Inside the mobile app the chat wears the app's own screens: `data-native` turns on that part of styles.css, the
+  // sheets (drawn in <body>) included.
+  const native = useNativeLook();
+  React.useLayoutEffect(() => {
+    if (!native) return;
+    document.documentElement.setAttribute('data-native', '');
+    return () => document.documentElement.removeAttribute('data-native');
+  }, [native]);
   const value = React.useMemo<ChatContextValue>(
     () => ({ basePath: base, locale: language, signInHref, studioHref, signOutHref, version, api, paths: makePaths(base), publicMode: !!publicSlug }),
     [base, language, signInHref, studioHref, signOutHref, version, api, publicSlug],

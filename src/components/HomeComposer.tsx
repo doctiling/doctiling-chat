@@ -5,10 +5,10 @@ import { PromptComposer } from '@doctiling/ui/molecules/prompt-composer';
 import { DocTypeIcon } from './DocTypeIcon';
 import { NewKnowledgeBaseSheet } from './NewKnowledgeBaseSheet';
 import { useLanguage } from '../i18n/use-language';
-import type { DocumentListItem, KnowledgeBaseItem } from '../lib/api';
+import type { KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { useIsDesktop } from '../lib/media';
-import { filterDocuments, loadDocuments, useDocumentsCache } from '../lib/documents';
+import { useHomeSearch, useOpenResult } from '../lib/home-search';
 import { navigate } from '../lib/router';
 import { getPrefs, setPrefs } from '../lib/storage';
 import { SHARE_PATH } from '../pwa';
@@ -17,13 +17,6 @@ export type HomeMode = 'search' | 'ask';
 
 /** The query that `Conversation` sends on arrival (`?ask=`), then removes from the URL. */
 export const ASK_PARAM = 'ask';
-
-const MAX_RESULTS = 8;
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
 
 type Launch = { mode?: HomeMode; text?: string; consumed: boolean };
 
@@ -40,31 +33,6 @@ function readLaunch(): Launch {
   const asked = params.get('mode');
   const mode: HomeMode | undefined = fromShare ? 'ask' : asked === 'ask' || asked === 'search' ? asked : undefined;
   return { mode, text, consumed: fromShare || mode !== undefined };
-}
-
-type Result =
-  | { kind: 'kb'; kb: KnowledgeBaseItem }
-  | { kind: 'doc'; kb: KnowledgeBaseItem; doc: DocumentListItem };
-
-/**
- * The documents of every base, loaded through the shared cache the first time
- * search is used (one request per base, then served from the cache).
- */
-function useAllDocuments(items: KnowledgeBaseItem[], enabled: boolean) {
-  const { api } = useChat();
-  const cache = useDocumentsCache();
-  const [, bump] = React.useReducer((n: number) => n + 1, 0);
-  React.useEffect(() => {
-    cache.listeners.add(bump);
-    return () => {
-      cache.listeners.delete(bump);
-    };
-  }, [cache]);
-  React.useEffect(() => {
-    if (!enabled) return;
-    for (const kb of items) void loadDocuments(cache, api, kb.id).then(bump);
-  }, [enabled, items, cache, api]);
-  return (kbId: string) => cache.entries.get(kbId)?.items ?? null;
 }
 
 /**
@@ -90,21 +58,10 @@ export function HomeComposer({ items, className }: { items: KnowledgeBaseItem[] 
   const selected = bases.find((k) => k.id === kbId) ?? bases[0];
 
   const query = text.trim();
-  const searching = mode === 'search' && query.length >= 2;
-  const docsOf = useAllDocuments(bases, searching);
-  const results = React.useMemo<Result[]>(() => {
-    if (!searching) return [];
-    const q = fold(query);
-    const out: Result[] = bases.filter((kb) => fold(kb.name).includes(q) || fold(kb.description ?? '').includes(q)).map((kb) => ({ kind: 'kb', kb }));
-    for (const kb of bases) for (const doc of filterDocuments(docsOf(kb.id) ?? [], query)) out.push({ kind: 'doc', kb, doc });
-    return out.slice(0, MAX_RESULTS);
-  }, [searching, query, bases, docsOf]);
+  const { searching, results } = useHomeSearch(bases, mode === 'search' ? query : '');
   React.useEffect(() => setActive(0), [query, mode]);
 
-  const open = (r: Result) => {
-    setPrefs({ lastKbId: r.kb.id });
-    navigate(r.kind === 'kb' ? paths.conversation(r.kb.id) : paths.document(r.kb.id, r.doc.id));
-  };
+  const open = useOpenResult();
 
   const submit = () => {
     if (!query) return;

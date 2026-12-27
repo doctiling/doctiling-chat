@@ -33,6 +33,8 @@ type Props = {
   onCreated?: (documents: DocumentListItem[]) => void;
   /** Offered after a blank, table or graph document: put it in the composer for the agent. */
   onAskAgent?: (document: DocumentListItem) => void;
+  /** Another way in than the button (the mobile app's options sheet). `reason` says why it is not `usable`. */
+  trigger?: (sheet: { open: () => void; usable: boolean; reason: string }) => React.ReactNode;
 };
 
 const METHODS: { method: Method; Icon: typeof FileText }[] = [
@@ -48,7 +50,7 @@ const EMPTY_TYPE = { blank: 'text', table: 'database', graph: 'graph' } as const
 // spec 054: the studio's five creation methods inside the chat. Documents are born unindexed. Content-bearing ones
 // (convert, generate) open the document at once and follow the device's "index automatically" choice (amendment
 // 2026-12-06, owner: no question in between); empty ones offer to open it or hand it to the agent.
-export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated, onAskAgent }: Props) {
+export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated, onAskAgent, trigger: customTrigger }: Props) {
   const { t } = useLanguage();
   const { api, paths } = useChat();
   const { push } = useToast();
@@ -94,8 +96,9 @@ export function NewDocumentSheet({ kbId, canCreate, variant = 'icon', onCreated,
     navigate(documents.length === 1 && first ? paths.document(kbId, first.id) : paths.documents(kbId));
   };
 
-  const trigger =
-    variant === 'icon' ? (
+  const trigger = customTrigger ? (
+    customTrigger({ open: openSheet, usable, reason })
+  ) : variant === 'icon' ? (
       <IconButton label={reason} tooltipSide="top" aria-disabled={!usable} data-testid="new-document" onClick={openSheet} className={usable ? '' : 'opacity-50'}>
         <FilePlus2 strokeWidth={1.75} />
       </IconButton>

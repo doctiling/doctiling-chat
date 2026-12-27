@@ -232,7 +232,33 @@
     },
     "expired": "Your previous conversation expired from lack of use and was erased. Starting a new one.",
     "long": "This conversation is long now: a new one gives more precise answers.",
-    "startNew": "Start a new one"
+    "startNew": "Start a new one",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy.",
+    "reply": "Reply",
+    "replyCancel": "Cancel reply",
+    "more": "Show more",
+    "less": "Show less",
+    "sourcesShow": "Sources ({count})",
+    "sourcesHide": "Hide sources",
+    "today": "Today",
+    "workingLong": "Still working. Long changes can take a couple of minutes.",
+    "starters": {
+      "heading": "What do you want to know?",
+      "body": "Answers in its own words, with the sources it used.",
+      "about": "What is this knowledge base about?",
+      "topics": "What are its main topics?",
+      "begin": "Where should I start?"
+    },
+    "nativePlaceholder": "Ask anything…",
+    "options": {
+      "title": "Options",
+      "documentHint": "Generate, convert or start a blank one.",
+      "mention": "Focus on a document",
+      "mentionHint": "The answer centres on the documents you pick.",
+      "clearHint": "Deletes the messages of this conversation."
+    }
   },
   "sourceSheet": {
     "empty": "This document has no content yet.",
@@ -534,7 +560,17 @@
         }
       }
     },
-    "yourBases": "Your bases"
+    "yourBases": "Your bases",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "all": "All",
+    "searchNative": "Search bases and documents",
+    "clearSearch": "Clear search",
+    "askBase": "Ask “{name}”",
+    "more": "Options for {name}"
   },
   "systemPrompt": {
     "title": "Agent instructions",
@@ -870,7 +906,11 @@
       "name": "Name",
       "prompt": "Instructions",
       "schedule": "Schedule",
-      "kinds": { "daily": "Every day", "weekly": "Once a week", "every_hours": "Every few hours" },
+      "kinds": {
+        "daily": "Every day",
+        "weekly": "Once a week",
+        "every_hours": "Every few hours"
+      },
       "time": "Time",
       "weekday": "Day",
       "hours": "Every (hours)",
@@ -881,7 +921,15 @@
       "loadFailed": "The job could not be opened.",
       "invalid": "Not saved: the schedule or the instructions do not meet the base's job policy."
     },
-    "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ],
     "title": "Scheduled jobs",
     "description": "What this base's agent does on its own, on a schedule.",
     "empty": "This base has no scheduled jobs. Ask the agent for one, for example: \"every Monday at 8 summarize what is new\".",

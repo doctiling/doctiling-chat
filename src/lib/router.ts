@@ -2,6 +2,7 @@
 // routes and no need for a library. The host (Next) serves every path under
 // basePath with the same page; this router decides what the page shows.
 import * as React from 'react';
+import { leaveSheetEntry } from './sheet-history';
 
 export type PublishedKind = 'wiki' | 'chat';
 
@@ -68,9 +69,11 @@ export function makePaths(basePath: string): Paths {
 const listeners = new Set<() => void>();
 
 export function navigate(to: string, { replace = false }: { replace?: boolean } = {}) {
-  if (replace) window.history.replaceState(null, '', to);
-  else window.history.pushState(null, '', to);
-  for (const l of listeners) l();
+  leaveSheetEntry((onSheet) => {
+    if (replace || onSheet) window.history.replaceState(null, '', to);
+    else window.history.pushState(null, '', to);
+    for (const l of listeners) l();
+  });
 }
 
 /** The fragment of the current address (`#block-3`), following in-app navigation: where a citation points inside a document. */

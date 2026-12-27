@@ -10,10 +10,12 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { IosInstallHint } from '../components/IosInstallHint';
 import { NewKnowledgeBaseSheet } from '../components/NewKnowledgeBaseSheet';
 import { Tour } from '../components/Tour';
+import { NativeHome } from '../components/native/NativeHome';
 import { useLanguage } from '../i18n/use-language';
 import { ApiError, type KnowledgeBaseItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { setPendingBadge } from '../lib/badge';
+import { useNativeLook } from '../lib/install';
 import { reportNetworkFailure, reportNetworkSuccess } from '../lib/online';
 import { onKbsChanged } from '../lib/kbs-changed';
 import { navigate } from '../lib/router';
@@ -51,6 +53,7 @@ export function KnowledgeBases({ variant = 'screen', selectedId, onCollapse }: P
   const [creating, setCreating] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
   const sidebar = variant === 'sidebar';
+  const native = useNativeLook();
 
   const toggleGrouped = () => {
     const next = !grouped;
@@ -152,6 +155,8 @@ export function KnowledgeBases({ variant = 'screen', selectedId, onCollapse }: P
       </li>
     );
   };
+
+  if (native && !sidebar) return <NativeHome items={items} error={error} loading={loading} onReload={() => void load()} />;
 
   const Root: 'main' | 'nav' = sidebar ? 'nav' : 'main';
   return (
