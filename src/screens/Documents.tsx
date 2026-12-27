@@ -5,11 +5,13 @@ import { Input } from '@doctiling/ui/atoms/input';
 import { DocTypeIcon } from '../components/DocTypeIcon';
 import { IconButton } from '../components/IconButton';
 import { NewDocumentSheet } from '../components/NewDocumentSheet';
+import { SearchPill } from '../components/native/SearchPill';
 import { useToast } from '../components/Toast';
 import { useLanguage } from '../i18n/use-language';
 import type { DocumentListItem } from '../lib/api';
 import { useChat } from '../lib/chat-context';
 import { filterDocuments, useDocuments } from '../lib/documents';
+import { useNativeLook } from '../lib/install';
 import { useKbRole } from '../lib/kb-role';
 import { canCreateDocuments, canIndexDocuments } from '../lib/new-document';
 import { navigate } from '../lib/router';
@@ -57,10 +59,17 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
     }
   };
   const panel = variant === 'panel';
+  const native = useNativeLook();
   const shown = React.useMemo(() => (items ? filterDocuments(items, query) : []), [items, query]);
 
+  const newDocument = <NewDocumentSheet kbId={kbId} canCreate={canCreateDocuments(role)} onCreated={() => void reload()} />;
   const list = (
     <>
+      {native ? (
+        <div className="flex px-4 pb-4 pt-2">
+          <SearchPill value={query} onValueChange={setQuery} placeholder={t('documents.filter')} clearLabel={t('home.clearSearch')} />
+        </div>
+      ) : (
       <div className="flex items-center gap-2 px-4 py-2">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
@@ -74,8 +83,9 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
             className="h-11 min-h-[44px] pl-9 text-base md:text-base"
           />
         </div>
-        <NewDocumentSheet kbId={kbId} canCreate={canCreateDocuments(role)} onCreated={() => void reload()} />
+        {newDocument}
       </div>
+      )}
       {items === null && !error && (
         <p role="status" className="px-4 py-8 text-center text-muted-foreground">
           {t('app.loading')}
@@ -102,7 +112,7 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
         </p>
       )}
       {shown.length > 0 && (
-        <ul className="divide-y divide-border" aria-label={t('documents.title')}>
+        <ul className={native ? 'flex flex-col gap-3 px-4 pb-6' : 'divide-y divide-border'} aria-label={t('documents.title')}>
           {shown.map((d) => (
             <li key={d.id}>
               <DocumentRow
@@ -152,6 +162,7 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
           <h1 className="truncate font-display text-lg font-semibold">{t('documents.title')}</h1>
           {items && <p className="truncate text-xs text-muted-foreground">{items.length === 1 ? t('kb.documentsOne') : t('kb.documents', { count: items.length })}</p>}
         </div>
+        {native && newDocument}
       </header>
       <div className="scroll-area">{list}</div>
     </main>
@@ -160,18 +171,27 @@ export function Documents({ kbId, variant = 'screen', onClose }: Props) {
 
 function DocumentRow({ doc, onOpen, onIndex, indexing = false }: { doc: DocumentListItem; onOpen: () => void; onIndex?: () => void; indexing?: boolean }) {
   const { t } = useLanguage();
+  const native = useNativeLook();
   return (
-    <div className="flex items-center gap-2 pr-3">
+    <div className={native ? 'native-line native-press flex items-center gap-2 rounded-2xl bg-card pr-3' : 'flex items-center gap-2 pr-3'}>
     <button
       type="button"
       data-doc={doc.id}
       onClick={onOpen}
-      className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left hover:bg-muted active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className={`flex min-w-0 flex-1 items-center text-left ${
+        native ? 'min-h-[76px] gap-4 p-4 pr-1' : 'min-h-[56px] gap-3 px-4 py-2.5 hover:bg-muted active:bg-muted'
+      } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
     >
-      <DocTypeIcon type={doc.type} className="h-5 w-5 shrink-0 text-muted-foreground" />
+      {native ? (
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-accent">
+          <DocTypeIcon type={doc.type} className="h-5 w-5" />
+        </span>
+      ) : (
+        <DocTypeIcon type={doc.type} className="h-5 w-5 shrink-0 text-muted-foreground" />
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium">{doc.title}</span>
+          <span className={native ? 'line-clamp-2 font-semibold leading-[21px]' : 'truncate font-medium'}>{doc.title}</span>
           {doc.visibility === 'private' && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground" data-testid="doc-private">
               <Lock className="h-3 w-3" strokeWidth={2} aria-hidden="true" />

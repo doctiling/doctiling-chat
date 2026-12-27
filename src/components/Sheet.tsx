@@ -4,6 +4,7 @@ import { Sheet as SheetRoot, SheetClose, SheetDescription, SheetOverlay, SheetPo
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 import { useLanguage } from '../i18n/use-language';
+import { useBackCloses } from '../lib/sheet-history';
 
 // Bottom sheet on phones, centred dialog on wide screens, built from the design
 // system's Sheet parts. The content panel is the Radix primitive the design
@@ -19,14 +20,19 @@ type Props = {
   children: React.ReactNode;
   /** Blocks dismissal by overlay click / Escape (local confirmations). */
   modal?: boolean;
+  /** Where the focus goes once closed; `preventDefault()` keeps it from going back to the trigger. */
+  onCloseAutoFocus?: (e: Event) => void;
+  /** It is open because of the address: back already closes it. */
+  routed?: boolean;
 };
 
-export function Sheet({ open, onOpenChange, heading: title, description, children, modal = false }: Props) {
+export function Sheet({ open, onOpenChange, heading: title, description, children, modal = false, onCloseAutoFocus, routed = false }: Props) {
   const { t } = useLanguage();
+  useBackCloses(open && !routed, () => !modal && onOpenChange(false));
   return (
     <SheetRoot open={open} onOpenChange={onOpenChange}>
       <SheetPortal>
-        <SheetOverlay className="z-40 bg-black/40 backdrop-blur-none" />
+        <SheetOverlay data-sheet-overlay="" className="z-40 bg-black/40 backdrop-blur-none" />
         <DialogPrimitive.Content
           onInteractOutside={(e) => modal && e.preventDefault()}
           onEscapeKeyDown={(e) => modal && e.preventDefault()}
@@ -36,14 +42,16 @@ export function Sheet({ open, onOpenChange, heading: title, description, childre
             e.preventDefault();
             (e.currentTarget as HTMLElement | null)?.focus();
           }}
+          onCloseAutoFocus={onCloseAutoFocus}
           tabIndex={-1}
+          data-sheet=""
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-t-2xl border border-border bg-card text-card-foreground shadow-xl focus:outline-none sm:bottom-auto sm:pt-4 sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
         >
           {/* Owner 2026-12-03: only the drag handle on a phone, no line across the panel (and nothing on wide screens). */}
-          <div className="flex justify-center px-4 pt-3 pb-2 sm:hidden" aria-hidden="true">
+          <div className="flex justify-center px-4 pt-3 pb-2 sm:hidden" data-sheet-handle="" aria-hidden="true">
             <div className="h-1 w-10 rounded-full bg-border" />
           </div>
-          <div className="flex items-start justify-between gap-2 px-4 pb-2">
+          <div className="flex items-start justify-between gap-2 px-4 pb-2" data-sheet-title="">
             <div className="min-w-0">
               <SheetTitle className="font-display text-lg font-semibold leading-tight text-card-foreground">{title}</SheetTitle>
               {description ? (

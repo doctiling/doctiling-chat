@@ -42,6 +42,11 @@ import { navigate } from '../lib/router';
 import { Documents } from './Documents';
 import { SourceSheet } from './SourceSheet';
 import { Tour } from '../components/Tour';
+import { DocumentsIcon } from '../components/native/DocumentsIcon';
+import { NativeEmpty } from '../components/native/NativeEmpty';
+import { OptionsSheet } from '../components/native/OptionsSheet';
+import { useNativeLook } from '../lib/install';
+import { withQuote, type ReplyQuote } from '../lib/reply';
 
 type Props = {
   kbId: string;
@@ -83,6 +88,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
   const { api, paths, publicMode, locale } = useChat();
   const { push } = useToast();
   const desktop = useIsDesktop();
+  const native = useNativeLook();
+  const [reply, setReply] = React.useState<ReplyQuote | null>(null);
   const { items: documents, reload: reloadDocuments } = useDocuments(api, kbId);
   const [turns, setTurns] = React.useState<Turn[]>([]);
   const [access, setAccess] = React.useState<SessionAccess | null>(null);
@@ -342,6 +349,9 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
     void run({ query: ask });
   }, [loaded, loadError, running, pending, run]);
 
+  // Mobile app: a suggestion is a question of its own, sent as it is.
+  const ask = React.useCallback((query: string) => void run({ query, ...(docId && !publicMode ? { activeDocumentId: docId } : {}) }), [run, docId, publicMode]);
+
   const stop = React.useCallback(() => {
     abortRef.current?.abort();
   }, []);
@@ -350,6 +360,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
     try {
       await api.clearSession(kbId);
       setTurns([]);
+      setReply(null);
       setPending(null);
       setNotice(null);
       setClearOpen(false);
@@ -417,7 +428,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         )}
         {!publicMode && (
           <IconButton label={docsOpen ? t('documents.close') : t('documents.title')} onClick={toggleDocs} aria-pressed={desktop ? docsOpen : undefined} data-tour="documents">
-            <Files strokeWidth={1.75} />
+            {native ? <DocumentsIcon /> : <Files strokeWidth={1.75} />}
           </IconButton>
         )}
         {/* Owner 2026-12-03: the public chat shares itself, like the published wiki. */}
@@ -426,9 +437,12 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             <Share2 strokeWidth={1.75} />
           </IconButton>
         )}
-        <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
-          <Trash2 strokeWidth={1.75} />
-        </IconButton>
+        {/* In the mobile app it waits behind the composer's +, like in the app's own chat. */}
+        {!native && (
+          <IconButton label={t('conversation.clear')} onClick={() => setClearOpen(true)} disabled={running || turns.length === 0}>
+            <Trash2 strokeWidth={1.75} />
+          </IconButton>
+        )}
         {/* Web spec 095: on a phone the base list is not on screen, so the inbox travels with the conversation. */}
         {!publicMode && <InboxButton className="md:hidden" />}
         {/* The rest about the base (published links, its instructions, MCP tokens, chat settings) lives behind ⋮. */}
@@ -463,7 +477,7 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         </p>
       )}
       <div className="scroll-area" ref={listRef}>
-        <div className="mx-auto w-full md:max-w-[760px]" ref={contentRef}>
+        <div className={`mx-auto w-full md:max-w-[760px] ${native ? 'flex min-h-full flex-col' : ''}`} ref={contentRef}>
         {!loaded && (
           <p role="status" className="px-4 py-8 text-center text-muted-foreground">
             {t('app.loading')}
@@ -480,9 +494,9 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
           </div>
         )}
         {loaded && !loadError && turns.length === 0 && !live && !pending && (
-          <p className="px-6 py-10 text-center text-sm text-muted-foreground">{t('conversation.empty')}</p>
+          native ? <NativeEmpty onAsk={ask} /> : <p className="px-6 py-10 text-center text-sm text-muted-foreground">{t('conversation.empty')}</p>
         )}
-        {loaded && !loadError && (
+        {loaded && !loadError && !(native && turns.length === 0 && !live && !pending && !notice) && (
           <TurnList
             turns={turns}
             live={live}
@@ -490,7 +504,8 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             titleFor={titleFor}
             onOpenDoc={openDoc}
             onReport={api.reportAnswer ? (answer, reason) => api.reportAnswer!(kbId, { answer, reason }) : undefined}
-            onPickFollowup={(q) => setPrefill({ text: q, nonce: Date.now() })}
+            onPickFollowup={native ? ask : (q) => setPrefill({ text: q, nonce: Date.now() })}
+            onReply={setReply}
             footerFor={(turn) => {
               const change = !publicMode && api.turnChanges ? changes.get(turn.id) : undefined;
               const jobs = !publicMode && api.jobs ? jobsByTurn.get(turn.id) : undefined;
@@ -539,14 +554,17 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
         </div>
       )}
       <Composer
-        onSend={(q, ids) =>
+        reply={reply}
+        onCancelReply={() => setReply(null)}
+        onSend={(q, ids) => {
+          setReply(null);
           void run({
-            query: q,
+            query: withQuote(q, reply),
             ...(ids.length ? { referencedDocumentIds: ids } : {}),
             // Web spec 086 extension: the agent knows which document is open next to the chat.
             ...(docId && !publicMode ? { activeDocumentId: docId } : {}),
-          })
-        }
+          });
+        }}
         onStop={stop}
         running={running}
         disabled={!loaded || loadError || !!pending}
@@ -555,16 +573,30 @@ export function Conversation({ kbId, docId, kbName, docsOpen = false, retentionD
             ? `${t('conversation.hint')} ${retentionDays > 0 ? '' : `${t('publicChat.historyHint')} `}${t('publicChat.recaptchaNotice')}`
             : `${t('conversation.hint')} ${t('conversation.mentionHint')}`
         }
-        placeholder={readOnly ? t('conversation.placeholderReadOnly') : undefined}
+        placeholder={native ? t('conversation.nativePlaceholder') : readOnly ? t('conversation.placeholderReadOnly') : undefined}
         prefill={prefill}
         documents={documents}
         leading={
-          publicMode ? undefined : (
+          publicMode ? undefined : ({ mention }) => (
           <NewDocumentSheet
             kbId={kbId}
             canCreate={canCreateDocuments(access?.role)}
             onCreated={() => void reloadDocuments()}
             onAskAgent={(doc) => setPrefill({ text: t('newDocument.created.askAgentText'), nonce: Date.now(), references: [doc] })}
+            trigger={
+              native
+                ? (sheet) => (
+                    <OptionsSheet
+                      onNewDocument={sheet.open}
+                      canCreate={sheet.usable}
+                      reason={sheet.reason}
+                      onMention={mention}
+                      onClear={() => setClearOpen(true)}
+                      canClear={!running && turns.length > 0}
+                    />
+                  )
+                : undefined
+            }
           />
           )
         }

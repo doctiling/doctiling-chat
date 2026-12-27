@@ -86,7 +86,7 @@ describe('InboxButton (web spec 095)', () => {
     expect(await screen.findByTestId('inbox-item-action')).toBeInTheDocument();
     browser.unmount();
 
-    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('DoctilingApp/0.6.0');
+    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 DoctilingApp/0.6.0');
     routes([credit]);
     renderApp(<InboxButton />);
     fireEvent.click(screen.getByTestId('inbox-open'));

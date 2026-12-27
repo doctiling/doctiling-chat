@@ -2,6 +2,22 @@
 
 Consumers (doctiling-web) pin tags; every entry is a tag.
 
+## 0.35.0 — dentro de la app móvil, el chat se ve como la app
+
+Con cualquier doctiling-studio que ya use 0.34. Fuera de la app nada cambia: ni el navegador ni el chat instalado.
+
+- **Conversación como la del chat propio de la app**: barra sin línea, la pregunta en burbuja y la respuesta a todo el ancho,
+  línea del día, hora, fuentes plegadas y numeradas, «Ver más» en las respuestas largas y el mismo cuadro para escribir.
+- **Responder a un mensaje** y **copiar una respuesta**, que la app ya tenía. La cita viaja delante de la pregunta.
+- **La tecla atrás de Android cierra el panel abierto** y no la conversación que está debajo.
+- **Un botón + con las opciones**: nuevo documento, enfocar en un documento y limpiar la conversación.
+- **Inicio como la pestaña «Bases»**: saludo, buscador, filtro por acceso y una tarjeta de color por base, con sus opciones.
+  Lo escrito en el buscador también se puede preguntar a la última base abierta.
+- Documentos, ajustes y paneles toman las medidas, el color de acento y los gestos de la app.
+- Ahí dentro ya no se listan los pasos del agente de una respuesta terminada.
+- **Corregido**: el chat no reconocía a la app (buscaba su nombre al principio del agente de usuario y va al final), así que
+  el botón sin efecto del aviso de crédito, retirado en 0.34.1, seguía saliendo.
+
 ## 0.34.1 — el aviso de crédito dentro de la app
 
 - **El aviso de crédito agotado ya no muestra «Abrir» dentro de la app móvil**: el botón lleva a los planes, que las tiendas no

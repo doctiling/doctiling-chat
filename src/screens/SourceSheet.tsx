@@ -365,7 +365,7 @@ export function SourceSheet({ kbId, docId, onClose, onBack, canWrite = false }: 
 
   return (
     <>
-    <Sheet open={!!docId} onOpenChange={(o) => !o && onClose()} heading={doc?.title ?? t('sourceSheet.title')} description={subtitle}>
+    <Sheet routed open={!!docId} onOpenChange={(o) => !o && onClose()} heading={doc?.title ?? t('sourceSheet.title')} description={subtitle}>
       {actions && <div className="-mt-1 mb-1 flex justify-end gap-1" data-testid="source-actions">{actions}</div>}
       {onBack && (
         <button

@@ -207,3 +207,242 @@
 [data-testid='document-editor'] [data-testid='editor-block'] {
   overflow-wrap: anywhere;
 }
+
+/* ---------------------------------------------------------------------------
+   The chat inside the Doctiling mobile app. ChatApp sets `data-native` on <html>
+   there, and these rules carry the app's own measures (doctiling-mobile,
+   src/theme and src/app/chat): one 56 px bar with no line under it, answers as a
+   page, sheets like the app's, press feedback instead of hover.
+   --------------------------------------------------------------------------- */
+html[data-native] {
+  -webkit-tap-highlight-color: transparent;
+  /* The app has one colour for what can be tapped: its accent. */
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --ring: var(--accent);
+}
+[data-native] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+[data-native] :is(input, textarea, [contenteditable='true'], .native-text, .prose-chat) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+[data-native] :is(button, a, label, [role='button']) {
+  touch-action: manipulation;
+}
+
+[data-native] .app-shell header {
+  height: 56px;
+  flex-shrink: 0;
+  gap: 0;
+  padding: 0 1rem 0 0.25rem;
+  border-bottom: 0;
+}
+[data-native] .app-shell header[data-native-home] {
+  padding-left: 1rem;
+}
+/* The title starts where the app's own bar puts it. */
+[data-native] .app-shell header > button:first-child {
+  margin-right: 1.5rem;
+}
+[data-native] svg.lucide {
+  flex-shrink: 0;
+}
+[data-native] .app-shell header svg.lucide {
+  stroke-width: 2.3;
+}
+/* A touch leaves :hover behind on Android: the button stayed lit after the tap. */
+[data-native] .app-shell :is(header, form) button.rounded-full:hover:not(:active) {
+  background-color: transparent;
+}
+
+[data-native] .native-line {
+  border: 0.5px solid hsl(var(--border));
+}
+[data-native] .native-line-top {
+  border-top: 0.5px solid hsl(var(--border));
+}
+[data-native] .native-hairline {
+  height: 0.5px;
+  background: hsl(var(--border));
+}
+[data-native] .native-press:active {
+  opacity: 0.7;
+}
+[data-native] .native-no-scrollbar {
+  scrollbar-width: none;
+}
+[data-native] :is(.native-no-scrollbar, .scroll-area)::-webkit-scrollbar {
+  display: none;
+}
+/* 11 px of text, 44 px of target. */
+[data-native] .native-meta {
+  position: relative;
+}
+[data-native] .native-meta::after {
+  content: '';
+  position: absolute;
+  inset: -14px -6px;
+}
+[data-native] .native-meta:active {
+  opacity: 0.6;
+}
+
+@keyframes native-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+[data-native] .native-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: native-spin 0.8s linear infinite;
+}
+
+[data-native] .native-text {
+  line-height: 1.45;
+}
+[data-native] .prose-chat p {
+  margin: 10px 0;
+}
+[data-native] .prose-chat > :last-child {
+  margin-bottom: 7px;
+}
+[data-native] .prose-chat :is(ul, ol) {
+  margin: 2px 0;
+  padding-left: 28px;
+}
+[data-native] .prose-chat :is(h1, h2) {
+  font-family: var(--font-fraunces), serif;
+}
+[data-native] .prose-chat h1 {
+  font-size: 1.25rem;
+}
+[data-native] .prose-chat h2 {
+  font-size: 1.125rem;
+}
+[data-native] .prose-chat strong {
+  font-weight: 600;
+}
+[data-native] .prose-chat a:not([class*='rounded']) {
+  color: hsl(var(--accent));
+  font-weight: 600;
+}
+[data-native] .prose-chat blockquote {
+  padding: 0 0.5rem;
+  background: hsl(var(--muted));
+  color: inherit;
+}
+[data-native] .prose-chat :is(pre, code) {
+  border: 0.5px solid hsl(var(--border));
+}
+[data-native] .prose-chat pre {
+  padding: 0.5rem;
+  border-radius: 6px;
+}
+[data-native] .prose-chat pre code {
+  border: 0;
+}
+
+/* The four card hues of the app: a brand colour laid over the page, and once more behind the initial. */
+[data-native] {
+  --native-ink: 38 25% 88%;
+}
+[data-native] .native-tint-0 {
+  --hue: 31 20% 70%;
+  --share: 0.24;
+}
+[data-native] .native-tint-1 {
+  --hue: 109 8% 50%;
+  --share: 0.16;
+}
+[data-native] .native-tint-2 {
+  --hue: 4 55% 48%;
+  --share: 0.08;
+}
+[data-native] .native-tint-3 {
+  --hue: 210 28% 24%;
+  --share: 0.09;
+}
+[data-native].dark .native-tint-0 {
+  --share: 0.13;
+}
+[data-native].dark .native-tint-1 {
+  --share: 0.22;
+}
+[data-native].dark .native-tint-2 {
+  --share: 0.1;
+}
+[data-native].dark .native-tint-3 {
+  --share: 0.75;
+}
+[data-native] .native-card {
+  background: hsl(var(--hue) / var(--share));
+}
+[data-native] .native-card:has(> button:first-child:active) {
+  opacity: 0.8;
+}
+[data-native] .native-tile {
+  background: hsl(var(--hue) / var(--share));
+}
+[data-native].dark .native-tile {
+  background: hsl(var(--native-ink) / 0.09);
+}
+
+/* Sheets: the app's own, with its round close button and no drag handle. */
+[data-native] [data-sheet-overlay] {
+  background: rgba(0, 0, 0, 0.45);
+}
+[data-native] [data-sheet-handle] {
+  display: none;
+}
+[data-native] [data-sheet-title] {
+  align-items: center;
+  padding: 1rem 1.5rem;
+}
+[data-native] [data-sheet-title] button {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  flex-shrink: 0;
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  position: relative;
+}
+[data-native] [data-sheet-title] button::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+[data-native] [data-sheet-title] button svg {
+  width: 16px;
+  height: 16px;
+}
+[data-native] [data-sheet] > .scroll-area {
+  padding: 0 1.5rem 1.5rem;
+}
+@keyframes native-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  [data-native] [data-sheet] {
+    animation: native-sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+/* Cards of a conversation and of Settings: the app's 16 px corners, without shadows. */
+[data-native] .app-shell section.border {
+  border-radius: 16px;
+  box-shadow: none;
+}
